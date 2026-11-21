@@ -1,0 +1,2433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VanaDarpan | Discover Forests. Understand Nature. Protect Tomorrow.</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
+          colors: {
+            forest: {
+              deep: '#123D2A',
+              emerald: '#16865B',
+              light: '#DDF3E5',
+              offwhite: '#F7FAF7',
+              darktext: '#17251D',
+              softgrey: '#EEF2EF'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #F7FAF7; color: #17251D; scroll-behavior: smooth; overflow-x: hidden; }
+    .hero-bg {
+      background: linear-gradient(135deg, rgba(18, 61, 42, 0.94) 0%, rgba(22, 134, 91, 0.85) 60%, rgba(18, 61, 42, 0.96) 100%),
+                  url('https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=1800&q=80') center/cover no-repeat;
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float { animation: floatSlow 5s ease-in-out infinite; }
+
+    /* Bidirectional Scroll Animation (Up & Down) */
+    .reveal-on-scroll {
+      opacity: 0;
+      transform: translateY(20px) scale(0.985);
+      transition: opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1), transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
+    }
+    .reveal-on-scroll.is-visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .leaflet-container { z-index: 10 !important; border-radius: 0.75rem; }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #16865B55; border-radius: 999px; }
+  </style>
+</head>
+<body class="antialiased selection:bg-forest-light selection:text-forest-deep">
+
+  <!-- PUBLIC TOP NAVIGATION (Hidden completely when in Admin Window) -->
+  <header id="public-header" class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-forest-softgrey shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-center h-16 gap-3">
+        <!-- Brand Wordmark (No icon) -->
+        <a href="#home" onclick="navigate('home')" class="flex flex-col justify-center shrink-0 group">
+          <span class="font-extrabold text-xl tracking-tight text-forest-deep group-hover:text-forest-emerald transition leading-none">VanaDarpan</span>
+          <span class="text-[10px] font-semibold text-forest-emerald tracking-wider uppercase mt-0.5">Green Byte Labs</span>
+        </a>
+
+        <!-- Role-Adaptive Single-Line Navigation -->
+        <nav id="role-dynamic-nav" class="hidden lg:flex items-center gap-1 text-[13px] font-medium text-forest-darktext whitespace-nowrap overflow-x-auto"></nav>
+
+        <!-- Right Controls: User Badge + Admin Login Button -->
+        <div class="hidden lg:flex items-center gap-2 shrink-0" id="nav-auth-area"></div>
+
+        <!-- Mobile Menu Button -->
+        <button onclick="toggleMobileMenu()" class="lg:hidden p-2 rounded-lg text-forest-deep hover:bg-forest-softgrey" aria-label="Toggle Menu">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Dropdown -->
+    <div id="mobile-menu" class="hidden lg:hidden bg-white border-b border-forest-softgrey px-4 pt-2 pb-4 space-y-1">
+      <div id="mobile-dynamic-nav" class="space-y-1"></div>
+      <div id="mobile-auth-area" class="pt-2 border-t border-forest-softgrey"></div>
+    </div>
+  </header>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-24 right-5 z-50 hidden max-w-sm bg-forest-deep text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium border border-forest-emerald/40 transition-all"></div>
+
+  <!-- MAIN ROUTER OUTLET -->
+  <main id="app-root" class="min-h-[82vh]"></main>
+
+  <!-- FLOATING VANABOT AI ASSISTANT (Hidden in Admin Window) -->
+  <div id="vanabot-launcher" class="fixed bottom-5 right-5 z-40">
+    <button onclick="toggleVanaBot()" class="flex items-center gap-2.5 bg-forest-deep hover:bg-forest-emerald text-white px-4 py-3 rounded-full shadow-xl border border-forest-light/30 transition transform hover:scale-105">
+      <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+      <span class="font-semibold text-sm">Ask VanaBot</span>
+    </button>
+  </div>
+
+  <!-- VANABOT DRAWER -->
+  <div id="vanabot-drawer" class="hidden fixed bottom-20 right-5 z-50 w-[92vw] max-w-md bg-white rounded-2xl shadow-2xl border border-forest-light overflow-hidden flex flex-col max-h-[75vh]">
+    <div class="bg-forest-deep text-white px-4 py-3.5 flex justify-between items-center">
+      <div>
+        <div class="flex items-center gap-2">
+          <h3 class="font-bold text-sm">VanaBot — Forest Intelligence Guide</h3>
+          <span class="text-[10px] bg-forest-emerald/40 border border-forest-light/30 px-2 py-0.5 rounded-full">Assistant</span>
+        </div>
+        <p class="text-[11px] text-forest-light/80">Ask about sanctuaries, biodiversity, NDVI & eco-tourism</p>
+      </div>
+      <button onclick="toggleVanaBot()" class="text-forest-light hover:text-white text-lg font-bold px-2">&times;</button>
+    </div>
+
+    <div id="vanabot-messages" class="p-4 space-y-3 overflow-y-auto flex-1 bg-forest-offwhite text-sm scrollbar-thin">
+      <div class="bg-white p-3 rounded-xl rounded-tl-none border border-forest-softgrey shadow-xs text-forest-darktext">
+        Namaste! I am <strong>VanaBot</strong>. Ask me about Indian wildlife sanctuaries, endangered species, NDVI forest health metrics, or responsible travel rules.
+      </div>
+    </div>
+
+    <div class="px-3 py-2 bg-white border-t border-forest-softgrey flex gap-1.5 overflow-x-auto scrollbar-thin">
+      <button onclick="sendVanaBotPrompt('Best sanctuaries for Bengal Tigers?')" class="shrink-0 text-[11px] bg-forest-light/60 hover:bg-forest-light text-forest-deep font-medium px-2.5 py-1 rounded-full transition">Bengal Tiger reserves</button>
+      <button onclick="sendVanaBotPrompt('What is NDVI in forest monitoring?')" class="shrink-0 text-[11px] bg-forest-light/60 hover:bg-forest-light text-forest-deep font-medium px-2.5 py-1 rounded-full transition">Explain NDVI score</button>
+      <button onclick="sendVanaBotPrompt('Eco-tourism safari guidelines')" class="shrink-0 text-[11px] bg-forest-light/60 hover:bg-forest-light text-forest-deep font-medium px-2.5 py-1 rounded-full transition">Safari guidelines</button>
+    </div>
+
+    <form onsubmit="handleVanaBotSubmit(event)" class="p-3 bg-white border-t border-forest-softgrey flex gap-2">
+      <input id="vanabot-input" type="text" placeholder="Ask about Indian forests..." class="flex-1 text-sm rounded-xl border border-gray-300 px-3 py-2 focus:outline-none focus:border-forest-emerald" required />
+      <button type="submit" class="bg-forest-emerald hover:bg-forest-deep text-white px-4 py-2 rounded-xl text-sm font-semibold transition">Send</button>
+    </form>
+  </div>
+
+  <!-- MODAL CONTAINER -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div id="modal-content" class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-forest-light overflow-hidden my-8"></div>
+  </div>
+
+  <!-- PUBLIC FOOTER (Hidden completely when in Admin Window) -->
+  <footer id="public-footer" class="bg-forest-deep text-forest-light/90 mt-16 border-t border-forest-emerald/30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+        <div>
+          <span class="font-extrabold text-xl text-white block mb-2">VanaDarpan</span>
+          <p class="text-xs italic text-forest-light mb-2">"Hariyali ka hisaab, ab hoga khaas."</p>
+          <p class="text-xs text-forest-light/75 leading-relaxed">
+            VanaDarpan is an environmental technology initiative by <strong>Green Byte Labs</strong> that aims to make information about India's forests, wildlife, biodiversity and eco-tourism accessible through technology.
+          </p>
+        </div>
+
+        <div>
+          <h4 class="text-white font-bold text-sm mb-3">Role Workspaces</h4>
+          <ul class="space-y-2 text-xs text-forest-light/80">
+            <li><button onclick="switchOrPromptPersona('tourist')" class="hover:text-white">Tourist Hub (Safaris, Routes & Reporting)</button></li>
+            <li><button onclick="switchOrPromptPersona('conserver')" class="hover:text-white">Conserver Hub (Docs, Species & Research)</button></li>
+            <li><button onclick="switchOrPromptPersona('student')" class="hover:text-white">Student Hub (Quizzes & Learning Modules)</button></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="text-white font-bold text-sm mb-3">Mission & Vision</h4>
+          <p class="text-xs text-forest-light/80 mb-2"><strong>Mission:</strong> Democratize transparent forest health insights and foster responsible eco-tourism across India.</p>
+          <p class="text-xs text-forest-light/80"><strong>Vision:</strong> Technology-assisted conservation where students, conservers, and tourists protect India's green cover together.</p>
+        </div>
+
+        <div>
+          <h4 class="text-white font-bold text-sm mb-3">Connect & Governance</h4>
+          <ul class="space-y-2 text-xs text-forest-light/80">
+            <li>Website: <a href="https://vanadarpan.com" class="underline hover:text-white">vanadarpan.com</a></li>
+            <li>Team: Green Byte Labs (India)</li>
+            <li>Contact: <button onclick="navigate('about')" class="underline hover:text-white">Send Feedback / Enquiry</button></li>
+            <li>
+              <button onclick="showLegalModal('privacy')" class="hover:text-white">Privacy Policy</button> &bull;
+              <button onclick="navigate('admin')" class="hover:text-white underline font-semibold">Admin Login</button>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="mt-10 pt-6 border-t border-white/10 flex flex-col sm:flex-row justify-between items-center text-xs text-forest-light/60 gap-2">
+        <p>&copy; 2026 VanaDarpan by Green Byte Labs. Discover Forests. Understand Nature. Protect Tomorrow.</p>
+        <p>Sample metrics clearly labeled pending live Firebase & NASA GIBS backend connection.</p>
+      </div>
+    </div>
+  </footer>
+
+<script>
+// ============================================================================
+// 1. ADMIN CREDENTIALS (admin@gbl.com / admin@123)
+// ============================================================================
+const ADMIN_CREDENTIALS = {
+  email: 'admin@gbl.com',
+  pass: 'admin@123',
+  failedAttempts: 0,
+  lockedUntil: 0,
+  errorMessage: ''
+};
+
+// ============================================================================
+// 2. CENTRALIZED APPLICATION STATE
+// ============================================================================
+const AppState = {
+  currentRoute: 'home',
+  currentUser: null, // { uid, name, email, persona: 'tourist' | 'conserver' | 'student', organization, city, status, savedSanctuaries: [] }
+  adminAuthenticated: false,
+  onboardingDismissed: false,
+  compareIds: [],
+  selectedSanctuaryFilter: { search: '', state: 'ALL', category: 'ALL' },
+  intelligenceFilter: { state: 'ALL', period: '2026' },
+  quizProgress: { completed: false, score: 0 },
+  routePlannerResult: null,
+  editingSanctuaryId: null,
+
+  sanctuaries: [
+    {
+      id: 'jim-corbett',
+      name: 'Jim Corbett National Park',
+      state: 'Uttarakhand',
+      district: 'Nainital & Pauri Garhwal',
+      category: 'Tiger Reserve & National Park',
+      areaSqKm: 1318,
+      lat: 29.5300,
+      lng: 78.7747,
+      healthScore: 86,
+      canopyCoverPct: 82,
+      ndviSample: 0.74,
+      disturbanceLevel: 'Low',
+      pollutionIndex: 'Low (AQI 38)',
+      safariFeeINR: 4500,
+      bestSeason: 'November – June',
+      nearestCity: 'Ramnagar (12 km) / Delhi (245 km)',
+      image: 'https://images.unsplash.com/photo-1549366021-9f761d450615?auto=format&fit=crop&w=900&q=80',
+      description: 'India’s oldest national park nestled in the Himalayan foothills, famed for riverine Sal forests, grasslands (chaurs), and high Royal Bengal Tiger density.',
+      endangeredSpecies: ['Royal Bengal Tiger', 'Asian Elephant', 'Gharial', 'Great Hornbill'],
+      biodiversitySummary: 'Over 600 avian species, 50 mammal species, and 110 tree species across alluvial grasslands and moist deciduous Sal belts.',
+      routeTip: 'Nearest railhead: Ramnagar (12 km). Dhikala and Bijrani zones require advance forest permit registration.'
+    },
+    {
+      id: 'kaziranga',
+      name: 'Kaziranga National Park',
+      state: 'Assam',
+      district: 'Golaghat & Nagaon',
+      category: 'UNESCO World Heritage & Tiger Reserve',
+      areaSqKm: 1090,
+      lat: 26.5775,
+      lng: 93.1711,
+      healthScore: 89,
+      canopyCoverPct: 79,
+      ndviSample: 0.78,
+      disturbanceLevel: 'Low-Moderate (Seasonal Floods)',
+      pollutionIndex: 'Low (AQI 34)',
+      safariFeeINR: 3800,
+      bestSeason: 'November – April',
+      nearestCity: 'Jorhat (97 km) / Guwahati (217 km)',
+      image: 'https://images.unsplash.com/photo-1589656966895-2f33e7653819?auto=format&fit=crop&w=900&q=80',
+      description: 'Floodplain ecosystem along the Brahmaputra River supporting the world’s largest population of the Indian One-Horned Rhinoceros.',
+      endangeredSpecies: ['Indian One-Horned Rhinoceros', 'Wild Water Buffalo', 'Eastern Swamp Deer', 'Bengal Florican'],
+      biodiversitySummary: 'Tall elephant grass meadows, tropical moist broadleaf forests, and interconnected beels (wetlands).',
+      routeTip: 'Accessible via Jorhat Airport (97 km) or Guwahati (217 km) along NH-37.'
+    },
+    {
+      id: 'sundarbans',
+      name: 'Sundarbans Biosphere Reserve',
+      state: 'West Bengal',
+      district: 'South 24 Parganas',
+      category: 'Mangrove Biosphere & Tiger Reserve',
+      areaSqKm: 4260,
+      lat: 21.9497,
+      lng: 88.8975,
+      healthScore: 81,
+      canopyCoverPct: 76,
+      ndviSample: 0.69,
+      disturbanceLevel: 'Moderate (Cyclonic & Tidal Stress)',
+      pollutionIndex: 'Low-Moderate (AQI 49)',
+      safariFeeINR: 3200,
+      bestSeason: 'October – March',
+      nearestCity: 'Canning (48 km) / Kolkata (105 km)',
+      image: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=900&q=80',
+      description: 'The world’s largest contiguous tidal halophytic mangrove forest in the Ganga-Brahmaputra delta, home to swimming Royal Bengal Tigers.',
+      endangeredSpecies: ['Royal Bengal Tiger', 'Estuarine Crocodile', 'Northern River Terrapin', 'Irrawaddy Dolphin'],
+      biodiversitySummary: 'Dominated by Sundari (Heritiera fomes) and Goran mangroves acting as a vital coastal cyclone buffer.',
+      routeTip: 'Boat safaris depart from Godkhali jetty (approx. 3 hours by road from Kolkata).'
+    },
+    {
+      id: 'gir-forest',
+      name: 'Gir National Park & Sanctuary',
+      state: 'Gujarat',
+      district: 'Junagadh & Gir Somnath',
+      category: 'Wildlife Sanctuary & National Park',
+      areaSqKm: 1412,
+      lat: 21.1243,
+      lng: 70.8242,
+      healthScore: 84,
+      canopyCoverPct: 71,
+      ndviSample: 0.63,
+      disturbanceLevel: 'Low',
+      pollutionIndex: 'Low (AQI 42)',
+      safariFeeINR: 4000,
+      bestSeason: 'December – April',
+      nearestCity: 'Junagadh (60 km) / Rajkot (160 km)',
+      image: 'https://images.unsplash.com/photo-1546182990-dffeafbe841d?auto=format&fit=crop&w=900&q=80',
+      description: 'The sole natural habitat of the Asiatic Lion, characterized by rugged dry deciduous teak forests and perennial river valleys.',
+      endangeredSpecies: ['Asiatic Lion', 'Indian Leopard', 'Striped Hyena', 'White-rumped Vulture'],
+      biodiversitySummary: 'Over 400 plant species, 300 bird species, and 38 mammal species thriving in dry deciduous scrub and savanna.',
+      routeTip: 'Sasan Gir is 60 km from Junagadh and 160 km from Rajkot Airport.'
+    },
+    {
+      id: 'periyar',
+      name: 'Periyar Tiger Reserve',
+      state: 'Kerala',
+      district: 'Idukki & Pathanamthitta',
+      category: 'Western Ghats Tiger Reserve',
+      areaSqKm: 925,
+      lat: 9.4622,
+      lng: 77.2368,
+      healthScore: 91,
+      canopyCoverPct: 88,
+      ndviSample: 0.81,
+      disturbanceLevel: 'Very Low',
+      pollutionIndex: 'Very Low (AQI 26)',
+      safariFeeINR: 2800,
+      bestSeason: 'September – May',
+      nearestCity: 'Thekkady (4 km) / Kochi (145 km)',
+      image: 'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=900&q=80',
+      description: 'High-altitude evergreen and semi-evergreen rainforest in the Cardamom Hills surrounding the scenic Periyar Lake.',
+      endangeredSpecies: ['Lion-tailed Macaque', 'Nilgiri Tahr', 'Asian Elephant', 'Malabar Pied Hornbill'],
+      biodiversitySummary: 'Part of the Western Ghats biodiversity hotspot with 1,965 flowering plants and rich endemic amphibians.',
+      routeTip: 'Base town is Thekkady (Kumily), well-connected from Kochi (145 km) and Madurai (140 km).'
+    },
+    {
+      id: 'kanha',
+      name: 'Kanha Tiger Reserve',
+      state: 'Madhya Pradesh',
+      district: 'Mandla & Balaghat',
+      category: 'Tiger Reserve & National Park',
+      areaSqKm: 940,
+      lat: 22.3345,
+      lng: 80.6115,
+      healthScore: 88,
+      canopyCoverPct: 84,
+      ndviSample: 0.76,
+      disturbanceLevel: 'Low',
+      pollutionIndex: 'Low (AQI 35)',
+      safariFeeINR: 4200,
+      bestSeason: 'October – June',
+      nearestCity: 'Mandla (65 km) / Jabalpur (160 km)',
+      image: 'https://images.unsplash.com/photo-1473448912268-2022ce9509d8?auto=format&fit=crop&w=900&q=80',
+      description: 'Lush Sal and bamboo meadows famous for saving the Hard-ground Barasingha (Swamp Deer) from near extinction.',
+      endangeredSpecies: ['Hard-ground Barasingha', 'Royal Bengal Tiger', 'Dhole (Indian Wild Dog)', 'Indian Gaur'],
+      biodiversitySummary: 'Mosaic of tropical moist Sal forests and open maidans supporting high herbivore biomass.',
+      routeTip: 'Nearest airport is Jabalpur (160 km); Khatia and Mukki are the primary entry gates.'
+    }
+  ],
+
+  users: [
+    { uid: 'usr_demo_01', name: 'Aarav Sharma', email: 'aarav.tourist@example.com', persona: 'tourist', city: 'New Delhi', organization: 'Independent Traveller', status: 'Active', savedSanctuaries: ['jim-corbett'] },
+    { uid: 'usr_demo_02', name: 'Araadhya Nair', email: 'araadhya.conserver@example.org', persona: 'conserver', city: 'Bengaluru', organization: 'Western Ghats Canopy Trust', status: 'Active', savedSanctuaries: ['periyar', 'kanha'] },
+    { uid: 'usr_demo_03', name: 'Rohan Verma', email: 'rohan.msc@example.edu', persona: 'student', city: 'Dehradun', organization: 'Wildlife Science Dept.', status: 'Active', savedSanctuaries: ['kaziranga'] }
+  ],
+
+  bookings: [
+    { id: 'BK-2026-101', userId: 'usr_demo_01', userName: 'Aarav Sharma', sanctuaryId: 'jim-corbett', sanctuaryName: 'Jim Corbett National Park', visitDate: '2026-12-14', visitors: 2, amountINR: 9000, status: 'DONE', mode: 'DEMO_MODE', createdAt: '2026-11-18' },
+    { id: 'BK-2026-102', userId: 'usr_demo_02', userName: 'Araadhya Nair', sanctuaryId: 'periyar', sanctuaryName: 'Periyar Tiger Reserve', visitDate: '2026-12-22', visitors: 3, amountINR: 8400, status: 'PENDING', mode: 'DEMO_MODE', createdAt: '2026-11-20' }
+  ],
+
+  sanctuaryReports: [
+    { id: 'REP-01', reporterName: 'Aarav Sharma', sanctuaryName: 'Jim Corbett National Park', reportType: 'Wildlife Sighting & Trail Check', details: 'Spotted fresh pugmarks near Bijrani waterhole; trail signage intact and clean.', date: '2026-11-19' }
+  ],
+
+  demoTransactions: [
+    { txId: 'DEMO_TXN_984120', userId: 'usr_demo_01', sanctuaryName: 'Jim Corbett National Park', amountINR: 9000, method: 'UPI_DEMO', status: 'SUCCESS', mode: 'DEMO_MODE', date: '2026-11-18' }
+  ],
+
+  pledges: [
+    { id: 'PL-01', name: 'Ananya Verma', city: 'Dehradun', pledge: 'Avoid single-use plastics in forest buffer zones and support local eco-guides.', date: '2026-11-15' },
+    { id: 'PL-02', name: 'Rohan Kulkarni', city: 'Pune', pledge: 'Participate in monsoon native tree plantation drives in the Western Ghats.', date: '2026-11-19' }
+  ],
+
+  contactMessages: [
+    { id: 'MSG-01', name: 'Dr. Meera Nair', email: 'meera.ecology@example.org', category: 'Research Feedback', subject: 'Western Ghats NDVI Collaboration', message: 'Interested in sharing field transect observations for Periyar buffer zones.', read: false, date: '2026-11-19' },
+    { id: 'MSG-02', name: 'Vikramaditya Rao', email: 'vikram.travel@example.com', category: 'Platform Feedback', subject: 'Safari Route Estimator', message: 'The route planner between Ramnagar and Corbett gates is very helpful for first-time visitors.', read: false, date: '2026-11-20' }
+  ],
+
+  conservationDocuments: [
+    { id: 'DOC-01', title: 'India State of Forest Report (ISFR) — Methodology & Canopy Classification Note', category: 'Policy & Forest Cover', year: '2025/2026', summary: 'Overview of Very Dense Forest (>70% canopy), Moderately Dense Forest (40–70%), and Open Forest (10–40%) remote sensing benchmarks.' },
+    { id: 'DOC-02', title: 'Human-Wildlife Corridor Connectivity in Central Indian Sal Landscapes', category: 'Habitat Connectivity', year: '2026', summary: 'Field synthesis on buffer-zone mitigation, underpass effectiveness, and seasonal movement between Kanha and Pench.' },
+    { id: 'DOC-03', title: 'Mangrove Blue-Carbon Sequestration & Cyclone Attenuation in Sundarbans', category: 'Coastal Ecology', year: '2025', summary: 'Sample assessment of Halophytic root biomass and tidal salinity fluctuations across the Ganga-Brahmaputra delta.' }
+  ],
+
+  researchPortals: [
+    { name: 'Forest Survey of India (FSI)', url: 'https://fsi.nic.in', desc: 'Official national forest cover assessments, fire alerts, and thematic forest maps.' },
+    { name: 'Wildlife Institute of India (WII)', url: 'https://wii.gov.in', desc: 'Wildlife research, protected area network database, and tiger/elephant census reports.' },
+    { name: 'IUCN Red List of Threatened Species', url: 'https://www.iucnredlist.org', desc: 'Global conservation status, population trends, and habitat threat assessments.' },
+    { name: 'GBIF India (Global Biodiversity Information Facility)', url: 'https://www.gbif.org', desc: 'Open-access species occurrence datasets and taxonomic records.' }
+  ],
+
+  announcements: [
+    { id: 'ANN-01', title: 'Role-Adaptive Navigation & Dedicated Admin Console Live', tag: 'Platform Update', date: 'Nov 2026', body: 'Each consumer persona (Tourist, Conserver, Student) receives tailored menu items and tools, while administrators operate in a separate portal.' }
+  ]
+};
+
+// ============================================================================
+// 3. ROLE-ADAPTIVE NAVIGATION CONFIGURATION
+// ============================================================================
+const ROLE_NAV_MENUS = {
+  guest: [
+    { label: 'Home', route: 'home' },
+    { label: 'Explore Sanctuaries', route: 'sanctuaries' },
+    { label: 'Forest Intelligence', route: 'intelligence' },
+    { label: 'Satellite View', route: 'satellite' },
+    { label: 'Eco-Tourism', route: 'ecotourism' },
+    { label: 'Learn & Quiz', route: 'learn' },
+    { label: 'About Us', route: 'about' }
+  ],
+  tourist: [
+    { label: 'Tourist Hub', route: 'dashboard' },
+    { label: 'Smart Finder & Compare', route: 'sanctuaries' },
+    { label: 'Book Safari', route: 'ecotourism' },
+    { label: 'Satellite View', route: 'satellite' },
+    { label: 'Route Planner', route: 'dashboard', anchor: 'tourist-route-box' },
+    { label: 'Report to Sanctuary', route: 'dashboard', anchor: 'tourist-report-box' }
+  ],
+  conserver: [
+    { label: 'Conserver Hub', route: 'dashboard' },
+    { label: 'Forest Health Docs', route: 'dashboard', anchor: 'conserver-docs-box' },
+    { label: 'Endangered Species', route: 'dashboard', anchor: 'conserver-species-box' },
+    { label: 'Conservation Impact', route: 'home', anchor: 'home-pledges-box' },
+    { label: 'Research Websites', route: 'dashboard', anchor: 'conserver-portals-box' },
+    { label: 'Forest Intelligence', route: 'intelligence' }
+  ],
+  student: [
+    { label: 'Student Hub', route: 'dashboard' },
+    { label: 'Biodiversity Quiz', route: 'dashboard', anchor: 'student-quiz-box' },
+    { label: 'Learning Modules', route: 'learn' },
+    { label: 'Wildlife Explorer', route: 'sanctuaries' },
+    { label: 'Satellite Map', route: 'satellite' }
+  ]
+};
+
+// ============================================================================
+// 4. BIDIRECTIONAL SCROLL ANIMATION OBSERVER (UP & DOWN)
+// ============================================================================
+let scrollObserver = null;
+
+function initScrollAnimations() {
+  if (scrollObserver) scrollObserver.disconnect();
+
+  scrollObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('is-visible');
+      } else {
+        entry.target.classList.remove('is-visible');
+      }
+    });
+  }, {
+    threshold: 0.08,
+    rootMargin: '0px 0px -25px 0px'
+  });
+
+  document.querySelectorAll('.reveal-on-scroll').forEach(el => scrollObserver.observe(el));
+}
+
+// ============================================================================
+// 5. ROUTING & SHELL VISIBILITY (Separates Public Site vs Admin Window)
+// ============================================================================
+function navigate(route, anchorId = null) {
+  AppState.currentRoute = route;
+  window.location.hash = route;
+  updateChromeVisibility();
+  updateActiveNav();
+  renderCurrentRoute();
+
+  if (anchorId) {
+    setTimeout(() => {
+      const el = document.getElementById(anchorId);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
+  } else {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
+function updateChromeVisibility() {
+  const isAdminRoute = AppState.currentRoute === 'admin';
+  document.getElementById('public-header').classList.toggle('hidden', isAdminRoute);
+  document.getElementById('public-footer').classList.toggle('hidden', isAdminRoute);
+  document.getElementById('vanabot-launcher').classList.toggle('hidden', isAdminRoute);
+  if (isAdminRoute) {
+    document.getElementById('vanabot-drawer').classList.add('hidden');
+  }
+}
+
+function updateActiveNav() {
+  const personaKey = AppState.currentUser ? AppState.currentUser.persona : 'guest';
+  const menuItems = ROLE_NAV_MENUS[personaKey] || ROLE_NAV_MENUS.guest;
+
+  const desktopNav = document.getElementById('role-dynamic-nav');
+  const mobileNav = document.getElementById('mobile-dynamic-nav');
+
+  desktopNav.innerHTML = menuItems.map(item => {
+    const isMatch = AppState.currentRoute === item.route && !item.anchor;
+    return `
+      <button onclick="navigate('${item.route}', ${item.anchor ? `'${item.anchor}'` : 'null'})"
+        class="px-3 py-1.5 rounded-lg transition whitespace-nowrap ${isMatch ? 'bg-forest-light text-forest-deep font-bold' : 'hover:bg-forest-softgrey text-forest-darktext font-medium'}">
+        ${item.label}
+      </button>
+    `;
+  }).join('');
+
+  mobileNav.innerHTML = menuItems.map(item => `
+    <button onclick="navigate('${item.route}', ${item.anchor ? `'${item.anchor}'` : 'null'}); toggleMobileMenu()"
+      class="block w-full text-left px-3 py-2 rounded-lg text-sm font-medium hover:bg-forest-softgrey">
+      ${item.label}
+    </button>
+  `).join('');
+
+  renderAuthHeader();
+}
+
+function toggleMobileMenu() {
+  document.getElementById('mobile-menu').classList.toggle('hidden');
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 3800);
+}
+
+// ============================================================================
+// 6. AUTHENTICATION & ADMIN LOGIN BUTTON
+// ============================================================================
+function renderAuthHeader() {
+  const desktopArea = document.getElementById('nav-auth-area');
+  const mobileArea = document.getElementById('mobile-auth-area');
+
+  const adminBtnHtml = `
+    <button onclick="navigate('admin')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 transition whitespace-nowrap" title="Restricted Administrator Login">
+      <svg class="w-3.5 h-3.5 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+      <span>Admin Login</span>
+    </button>
+  `;
+
+  if (!AppState.currentUser) {
+    desktopArea.innerHTML = `
+      <button onclick="openAuthModal('login')" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-forest-deep hover:bg-forest-softgrey transition whitespace-nowrap">Log In</button>
+      <button onclick="openAuthModal('signup', true)" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-forest-emerald hover:bg-forest-deep text-white shadow-xs transition whitespace-nowrap">Select Role</button>
+      ${adminBtnHtml}
+    `;
+    mobileArea.innerHTML = `<div class="flex flex-wrap gap-2">${desktopArea.innerHTML}</div>`;
+  } else {
+    const u = AppState.currentUser;
+    const personaBadge = { tourist: 'TOURIST', conserver: 'CONSERVER', student: 'STUDENT' }[u.persona] || 'EXPLORER';
+    desktopArea.innerHTML = `
+      <button onclick="navigate('dashboard')" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-forest-light/85 hover:bg-forest-light text-forest-deep text-xs font-bold transition whitespace-nowrap">
+        <span>${u.name.split(' ')[0]}</span>
+        <span class="px-2 py-0.5 rounded-md bg-forest-deep text-white text-[10px] tracking-wide">${personaBadge}</span>
+      </button>
+      <button onclick="logoutUser()" class="text-xs text-gray-500 hover:text-red-600 font-semibold px-1.5 whitespace-nowrap">Sign Out</button>
+      ${adminBtnHtml}
+    `;
+    mobileArea.innerHTML = `<div class="flex flex-wrap items-center gap-2">${desktopArea.innerHTML}</div>`;
+  }
+}
+
+function openAuthModal(tab = 'signup', isWelcomePopup = false) {
+  const modal = document.getElementById('modal-content');
+  document.getElementById('modal-backdrop').classList.remove('hidden');
+
+  modal.innerHTML = `
+    <div class="p-6 sm:p-8">
+      <div class="flex justify-between items-start mb-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">
+            ${isWelcomePopup ? 'Welcome to VanaDarpan • Personalize Your View' : 'VanaDarpan Community'}
+          </span>
+          <h2 class="text-2xl font-extrabold text-forest-deep mt-0.5">
+            ${tab === 'login' ? 'Sign In to Your Workspace' : tab === 'signup' ? 'Are You a Tourist, Conserver, or Student?' : 'Reset Password'}
+          </h2>
+          ${isWelcomePopup && tab === 'signup' ? `<p class="text-xs text-gray-600 mt-1">Select your role and enter your details so VanaDarpan adapts its navigation bar and features for you.</p>` : ''}
+        </div>
+        <button onclick="dismissOnboardingModal()" class="text-gray-400 hover:text-gray-700 text-2xl leading-none" title="Close">&times;</button>
+      </div>
+
+      ${tab === 'forgot' ? `
+        <form onsubmit="handleForgotPassword(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Registered Email</label>
+            <input type="email" id="auth-email" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm" placeholder="you@example.com" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-semibold text-sm transition">Send Reset Link</button>
+          <p class="text-center text-xs text-gray-600"><button type="button" onclick="openAuthModal('login')" class="text-forest-emerald font-semibold">Back to Login</button></p>
+        </form>
+      ` : `
+        <form onsubmit="handleUserAuthSubmit(event, '${tab}')" class="space-y-3.5">
+          ${tab === 'signup' ? `
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1.5">1. Select Your Role:</label>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <label class="cursor-pointer border-2 rounded-xl p-3 text-left has-[:checked]:border-forest-emerald has-[:checked]:bg-forest-light/60 border-gray-200 transition">
+                  <input type="radio" name="persona" value="tourist" checked class="sr-only" />
+                  <span class="block font-extrabold text-sm text-forest-deep">Tourist</span>
+                  <span class="block text-[11px] text-gray-600 mt-0.5 leading-snug">Safari booking, route planner, sanctuary reporting & comparison</span>
+                </label>
+                <label class="cursor-pointer border-2 rounded-xl p-3 text-left has-[:checked]:border-forest-emerald has-[:checked]:bg-forest-light/60 border-gray-200 transition">
+                  <input type="radio" name="persona" value="conserver" class="sr-only" />
+                  <span class="block font-extrabold text-sm text-forest-deep">Conserver</span>
+                  <span class="block text-[11px] text-gray-600 mt-0.5 leading-snug">Forest health docs, endangered species & research links</span>
+                </label>
+                <label class="cursor-pointer border-2 rounded-xl p-3 text-left has-[:checked]:border-forest-emerald has-[:checked]:bg-forest-light/60 border-gray-200 transition">
+                  <input type="radio" name="persona" value="student" class="sr-only" />
+                  <span class="block font-extrabold text-sm text-forest-deep">Student</span>
+                  <span class="block text-[11px] text-gray-600 mt-0.5 leading-snug">Biodiversity quizzes, ecology modules & study guides</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">Full Name</label>
+                <input type="text" id="auth-name" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm focus:border-forest-emerald focus:outline-none" placeholder="e.g., Araadhya Nair" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">City / State</label>
+                <input type="text" id="auth-city" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm focus:border-forest-emerald focus:outline-none" placeholder="e.g., Dehradun, Uttarakhand" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">School / College / Organization / Primary Interest</label>
+              <input type="text" id="auth-org" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm focus:border-forest-emerald focus:outline-none" placeholder="e.g., Wildlife Photography, B.Sc. Forestry, Canopy Trust" />
+            </div>
+          ` : `
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Select Profile Role</label>
+              <select id="login-persona-fallback" class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-xs">
+                <option value="tourist">Tourist (Safari Booking, Sanctuary Reporting, Route Planner)</option>
+                <option value="conserver">Conserver (Research Docs, Endangered Species, Impact)</option>
+                <option value="student">Student (Biodiversity Quizzes & Learning Modules)</option>
+              </select>
+            </div>
+          `}
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Email Address</label>
+              <input type="email" id="auth-email" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm focus:border-forest-emerald focus:outline-none" placeholder="you@example.com" />
+            </div>
+            <div>
+              <div class="flex justify-between mb-1">
+                <label class="block text-xs font-bold text-gray-700">Password</label>
+                ${tab === 'login' ? `<button type="button" onclick="openAuthModal('forgot')" class="text-[11px] text-forest-emerald hover:underline">Forgot?</button>` : ''}
+              </div>
+              <input type="password" id="auth-password" minlength="6" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm focus:border-forest-emerald focus:outline-none" placeholder="Min 6 characters" />
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-bold text-sm shadow-sm transition">
+            ${tab === 'login' ? 'Sign In & Load My Role View' : 'Continue & Load My Tailored View'}
+          </button>
+        </form>
+
+        <div class="mt-4 pt-3 border-t border-gray-100 flex flex-wrap justify-between items-center gap-2 text-xs text-gray-600">
+          <span>
+            ${tab === 'login'
+              ? `New visitor? <button onclick="openAuthModal('signup', true)" class="text-forest-emerald font-bold hover:underline">Select role & register</button>`
+              : `Already registered? <button onclick="openAuthModal('login')" class="text-forest-emerald font-bold hover:underline">Log in</button>`}
+          </span>
+          <div class="flex items-center gap-3">
+            <button onclick="dismissOnboardingModal(); navigate('admin');" class="text-amber-800 hover:underline font-bold">Admin Login</button>
+            <button onclick="dismissOnboardingModal()" class="text-gray-500 hover:text-forest-deep font-semibold underline">Browse as Guest</button>
+          </div>
+        </div>
+      `}
+    </div>
+  `;
+}
+
+function dismissOnboardingModal() {
+  AppState.onboardingDismissed = true;
+  closeModal();
+}
+
+function handleUserAuthSubmit(e, mode) {
+  e.preventDefault();
+  const email = document.getElementById('auth-email').value.trim();
+  const existing = AppState.users.find(u => u.email.toLowerCase() === email.toLowerCase());
+
+  if (mode === 'login' && existing) {
+    AppState.currentUser = { ...existing };
+  } else {
+    const personaInput = document.querySelector('input[name="persona"]:checked');
+    const fallbackPersona = document.getElementById('login-persona-fallback');
+    const persona = personaInput ? personaInput.value : (fallbackPersona ? fallbackPersona.value : 'tourist');
+    const name = document.getElementById('auth-name')?.value.trim() || (existing ? existing.name : email.split('@')[0]);
+    const city = document.getElementById('auth-city')?.value.trim() || 'India';
+    const organization = document.getElementById('auth-org')?.value.trim() || 'VanaDarpan Explorer';
+
+    const userObj = {
+      uid: 'usr_' + Date.now(),
+      name,
+      email,
+      persona,
+      city,
+      organization,
+      status: 'Active',
+      savedSanctuaries: existing ? existing.savedSanctuaries : []
+    };
+    if (!existing) AppState.users.push(userObj);
+    AppState.currentUser = userObj;
+  }
+
+  AppState.onboardingDismissed = true;
+  closeModal();
+  navigate('dashboard');
+  showToast(`Welcome ${AppState.currentUser.name}! Navigation & tools adapted for ${AppState.currentUser.persona.toUpperCase()}.`);
+}
+
+function switchOrPromptPersona(persona) {
+  if (AppState.currentUser) {
+    AppState.currentUser.persona = persona;
+    navigate('dashboard');
+    showToast(`Switched view to ${persona.toUpperCase()}.`);
+  } else {
+    openAuthModal('signup', true);
+  }
+}
+
+function handleForgotPassword(e) {
+  e.preventDefault();
+  const email = document.getElementById('auth-email').value;
+  closeModal();
+  showToast(`Password reset instructions queued for ${email}.`);
+}
+
+function logoutUser() {
+  AppState.currentUser = null;
+  navigate('home');
+  showToast('Signed out of explorer profile.');
+}
+
+function exitAdminWindow() {
+  AppState.adminAuthenticated = false;
+  ADMIN_CREDENTIALS.errorMessage = '';
+  navigate('home');
+  showToast('Exited Admin Window.');
+}
+
+function closeModal() {
+  document.getElementById('modal-backdrop').classList.add('hidden');
+}
+
+// ============================================================================
+// 7. MAIN ROUTE DISPATCHER
+// ============================================================================
+function renderCurrentRoute() {
+  const root = document.getElementById('app-root');
+  switch (AppState.currentRoute) {
+    case 'home': root.innerHTML = renderHomePage(); initHomePreviewMap(); break;
+    case 'sanctuaries': root.innerHTML = renderSanctuariesPage(); break;
+    case 'intelligence': root.innerHTML = renderIntelligencePage(); initIntelligenceCharts(); break;
+    case 'satellite': root.innerHTML = renderSatellitePage(); initFullSatelliteMap(); break;
+    case 'ecotourism': root.innerHTML = renderEcoTourismPage(); break;
+    case 'learn': root.innerHTML = renderLearnPage(); break;
+    case 'about': root.innerHTML = renderAboutPage(); break;
+    case 'dashboard': root.innerHTML = renderPersonaWorkspace(); break;
+    case 'admin': root.innerHTML = renderStandaloneAdminWindow(); break;
+    default: root.innerHTML = renderHomePage(); initHomePreviewMap();
+  }
+  initScrollAnimations();
+}
+
+// ============================================================================
+// 8. HOMEPAGE
+// ============================================================================
+function renderHomePage() {
+  const featured = AppState.sanctuaries.slice(0, 3);
+  return `
+    <!-- HERO SECTION -->
+    <section class="hero-bg text-white py-20 lg:py-28 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+      <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <div class="lg:col-span-7 space-y-6 reveal-on-scroll">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs font-semibold text-forest-light">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span>Hariyali ka hisaab, ab hoga khaas • By Green Byte Labs</span>
+          </div>
+          <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.12]">
+            Discover India's Forests. Understand Their Health. Protect Their Future.
+          </h1>
+          <p class="text-base sm:text-lg text-forest-light/90 max-w-2xl leading-relaxed">
+            Explore India's wildlife sanctuaries, understand forest health, discover biodiversity and use technology to support conservation.
+          </p>
+          <div class="flex flex-wrap gap-3 pt-2">
+            <button onclick="navigate('sanctuaries')" class="px-6 py-3.5 rounded-xl bg-forest-emerald hover:bg-emerald-500 text-white font-bold text-sm shadow-lg transition">
+              Explore Sanctuaries
+            </button>
+            <button onclick="navigate('satellite')" class="px-6 py-3.5 rounded-xl bg-white text-forest-deep hover:bg-forest-light font-bold text-sm shadow-lg transition">
+              Explore Satellite View
+            </button>
+            <button onclick="openAuthModal('signup', true)" class="px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/30 text-white font-semibold text-sm transition">
+              Select Role (Tourist / Conserver / Student)
+            </button>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 animate-float reveal-on-scroll">
+          <div class="bg-white/95 backdrop-blur-md text-forest-darktext rounded-2xl p-6 shadow-2xl border border-forest-light">
+            <div class="flex justify-between items-center pb-3 border-b border-forest-softgrey">
+              <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Catalog Snapshot</span>
+              <span class="text-[11px] bg-amber-100 text-amber-900 font-semibold px-2 py-0.5 rounded-md">Sample Dataset</span>
+            </div>
+            <div class="grid grid-cols-2 gap-4 my-4">
+              <div class="p-3.5 rounded-xl bg-forest-offwhite border border-forest-softgrey">
+                <p class="text-xs text-gray-500">Tracked Reserves</p>
+                <p class="text-2xl font-extrabold text-forest-deep mt-0.5">${AppState.sanctuaries.length} Flagship</p>
+              </div>
+              <div class="p-3.5 rounded-xl bg-forest-offwhite border border-forest-softgrey">
+                <p class="text-xs text-gray-500">Avg. Sample Health</p>
+                <p class="text-2xl font-extrabold text-forest-emerald mt-0.5">${Math.round(AppState.sanctuaries.reduce((a,b)=>a+b.healthScore,0)/AppState.sanctuaries.length)} / 100</p>
+              </div>
+            </div>
+            <p class="text-xs text-gray-600 leading-relaxed">
+              Your top menu bar and dashboard adapt automatically when you sign in as a <strong>Tourist</strong>, <strong>Conserver</strong>, or <strong>Student</strong>.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROLE SELECTOR SHOWCASE -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-6 reveal-on-scroll">
+      <div class="text-center max-w-2xl mx-auto mb-8">
+        <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Tailored Consumer Views</span>
+        <h2 class="text-3xl font-extrabold text-forest-deep mt-1">Choose Your Dedicated Experience</h2>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-white p-6 rounded-2xl border border-forest-softgrey shadow-xs flex flex-col justify-between">
+          <div>
+            <span class="text-xs font-bold uppercase text-forest-emerald">For Tourists</span>
+            <h3 class="text-xl font-extrabold text-forest-deep mt-1">Safaris, Routes & Field Reports</h3>
+            <p class="text-xs text-gray-600 mt-2 leading-relaxed">Report sightings/issues to a wildlife sanctuary, book safaris, explore satellite view, use smart sanctuary finder, plan routes, and compare sanctuaries.</p>
+          </div>
+          <button onclick="openAuthModal('signup', true)" class="mt-5 w-full py-2.5 rounded-xl bg-forest-offwhite hover:bg-forest-light text-forest-deep font-bold text-xs border border-forest-softgrey transition">Open Tourist View &rarr;</button>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl border border-forest-softgrey shadow-xs flex flex-col justify-between">
+          <div>
+            <span class="text-xs font-bold uppercase text-forest-emerald">For Conservers</span>
+            <h3 class="text-xl font-extrabold text-forest-deep mt-1">Docs, Species & Research Portals</h3>
+            <p class="text-xs text-gray-600 mt-2 leading-relaxed">Read forest health documents & sample reports, inspect endangered species knowledge, review conservation impact, and access FSI/WII/IUCN research links.</p>
+          </div>
+          <button onclick="openAuthModal('signup', true)" class="mt-5 w-full py-2.5 rounded-xl bg-forest-offwhite hover:bg-forest-light text-forest-deep font-bold text-xs border border-forest-softgrey transition">Open Conserver View &rarr;</button>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl border border-forest-softgrey shadow-xs flex flex-col justify-between">
+          <div>
+            <span class="text-xs font-bold uppercase text-forest-emerald">For Students</span>
+            <h3 class="text-xl font-extrabold text-forest-deep mt-1">Biodiversity Quizzes & Modules</h3>
+            <p class="text-xs text-gray-600 mt-2 leading-relaxed">Take interactive quizzes on Indian wildlife and biodiversity, study forest biomes, and learn how satellite NDVI monitors ecosystem health.</p>
+          </div>
+          <button onclick="openAuthModal('signup', true)" class="mt-5 w-full py-2.5 rounded-xl bg-forest-offwhite hover:bg-forest-light text-forest-deep font-bold text-xs border border-forest-softgrey transition">Open Student View &rarr;</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE SATELLITE PREVIEW -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 reveal-on-scroll">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+        <div class="lg:col-span-5 bg-forest-deep text-white rounded-3xl p-8 flex flex-col justify-between">
+          <div class="space-y-4">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">Forest Health Overview</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold">How We Evaluate Forest Vitality</h2>
+            <ul class="space-y-2.5 text-xs text-forest-light">
+              <li class="flex justify-between bg-white/10 px-3.5 py-2.5 rounded-xl"><span>Canopy Cover & Density</span><strong>35% Weight</strong></li>
+              <li class="flex justify-between bg-white/10 px-3.5 py-2.5 rounded-xl"><span>Vegetation Greenness (NDVI)</span><strong>30% Weight</strong></li>
+              <li class="flex justify-between bg-white/10 px-3.5 py-2.5 rounded-xl"><span>Endemic Biodiversity Richness</span><strong>20% Weight</strong></li>
+              <li class="flex justify-between bg-white/10 px-3.5 py-2.5 rounded-xl"><span>Low Anthropogenic Disturbance</span><strong>15% Weight</strong></li>
+            </ul>
+          </div>
+          <button onclick="navigate('intelligence')" class="mt-6 w-full py-3 rounded-xl bg-forest-emerald hover:bg-emerald-500 text-white font-bold text-sm transition">
+            Open Forest Intelligence Dashboard
+          </button>
+        </div>
+
+        <div class="lg:col-span-7 bg-white rounded-3xl p-6 border border-forest-softgrey shadow-xs flex flex-col">
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Interactive Spatial Preview</span>
+              <h3 class="text-xl font-extrabold text-forest-deep">India Sanctuary Network</h3>
+            </div>
+            <button onclick="navigate('satellite')" class="px-4 py-2 rounded-xl bg-forest-light text-forest-deep font-bold text-xs hover:bg-forest-emerald hover:text-white transition">
+              Launch Full Satellite Monitor &rarr;
+            </button>
+          </div>
+          <div id="home-preview-map" class="w-full h-72 sm:h-80 rounded-2xl border border-forest-softgrey"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURED SANCTUARIES -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 reveal-on-scroll">
+      <div class="flex flex-wrap justify-between items-end mb-8 gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Featured Protected Areas</span>
+          <h2 class="text-3xl font-extrabold text-forest-deep mt-1">Explore Wildlife Sanctuaries</h2>
+        </div>
+        <button onclick="navigate('sanctuaries')" class="text-sm font-bold text-forest-emerald hover:text-forest-deep">View All ${AppState.sanctuaries.length} Reserves &rarr;</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        ${featured.map(s => renderSanctuaryCard(s)).join('')}
+      </div>
+    </section>
+
+    <!-- CITIZEN PLEDGES & ANNOUNCEMENTS -->
+    <section id="home-pledges-box" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 lg:grid-cols-12 gap-8 reveal-on-scroll">
+      <div class="lg:col-span-6 bg-white p-7 rounded-3xl border border-forest-softgrey">
+        <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Conservation Impact</span>
+        <h3 class="text-2xl font-extrabold text-forest-deep mt-1">Take a Conservation Pledge</h3>
+        <p class="text-xs text-gray-600 mt-1 mb-4">Active citizen pledges recorded: <strong>${AppState.pledges.length}</strong>.</p>
+        <form onsubmit="submitConservationPledge(event)" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input id="pledge-name" type="text" required placeholder="Your Name" class="rounded-xl border border-gray-300 px-3.5 py-2 text-sm" />
+            <input id="pledge-city" type="text" required placeholder="City / State" class="rounded-xl border border-gray-300 px-3.5 py-2 text-sm" />
+          </div>
+          <input id="pledge-text" type="text" required placeholder="e.g., Follow zero-plastic rules in forest reserves" class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm" />
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-semibold text-sm transition">Record My Pledge</button>
+        </form>
+        <div class="mt-5 space-y-2 max-h-40 overflow-y-auto scrollbar-thin">
+          ${AppState.pledges.map(p => `
+            <div class="p-3 rounded-xl bg-forest-offwhite text-xs border border-forest-softgrey">
+              <strong class="text-forest-deep">${p.name}</strong> <span class="text-gray-500">(${p.city})</span>: "${p.pledge}"
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="lg:col-span-6 bg-white p-7 rounded-3xl border border-forest-softgrey">
+        <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Latest Updates</span>
+        <h3 class="text-2xl font-extrabold text-forest-deep mt-1">Platform Announcements</h3>
+        <div class="mt-4 space-y-3">
+          ${AppState.announcements.map(a => `
+            <div class="p-4 rounded-2xl bg-forest-offwhite border border-forest-softgrey">
+              <div class="flex justify-between items-center text-xs mb-1">
+                <span class="font-bold text-forest-emerald">${a.tag}</span>
+                <span class="text-gray-500">${a.date}</span>
+              </div>
+              <h4 class="font-bold text-sm text-forest-deep">${a.title}</h4>
+              <p class="text-xs text-gray-600 mt-1 leading-relaxed">${a.body}</p>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function initHomePreviewMap() {
+  setTimeout(() => {
+    const el = document.getElementById('home-preview-map');
+    if (!el) return;
+    const map = L.map(el, { scrollWheelZoom: false }).setView([22.5, 79.0], 4);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap &copy; CARTO'
+    }).addTo(map);
+
+    AppState.sanctuaries.forEach(s => {
+      L.circleMarker([s.lat, s.lng], {
+        radius: 8, fillColor: '#16865B', color: '#123D2A', weight: 2, fillOpacity: 0.9
+      }).addTo(map).bindPopup(`<strong>${s.name}</strong><br/>${s.state}<br/>Sample Health: ${s.healthScore}/100`);
+    });
+  }, 50);
+}
+
+// ============================================================================
+// 9. PERSONA-TAILORED WORKSPACE (TOURIST / CONSERVER / STUDENT)
+// ============================================================================
+function renderPersonaWorkspace() {
+  if (!AppState.currentUser) {
+    return `
+      <div class="max-w-xl mx-auto py-20 px-4 text-center space-y-4">
+        <h2 class="text-2xl font-extrabold text-forest-deep">Select your role to load your tailored workspace</h2>
+        <p class="text-xs text-gray-600">Choose Tourist, Conserver, or Student to customize the navigation menu and features.</p>
+        <button onclick="openAuthModal('signup', true)" class="px-6 py-3 rounded-xl bg-forest-emerald text-white text-sm font-bold">Select Role & Register</button>
+      </div>
+    `;
+  }
+
+  const u = AppState.currentUser;
+  const saved = AppState.sanctuaries.filter(s => u.savedSanctuaries.includes(s.id));
+
+  return `
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      <div class="bg-forest-deep text-white p-7 rounded-3xl flex flex-wrap justify-between items-center gap-4 reveal-on-scroll">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">Active Role View: ${u.persona.toUpperCase()}</span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold mt-0.5">${u.name}</h1>
+          <p class="text-xs text-forest-light/80 mt-0.5">${u.organization} • ${u.city} (${u.email})</p>
+        </div>
+        <div class="flex items-center gap-2 bg-white/10 p-2 rounded-2xl text-xs">
+          <span class="px-2 text-forest-light">Switch View:</span>
+          ${['tourist', 'conserver', 'student'].map(role => `
+            <button onclick="switchUserPersona('${role}')" class="px-3 py-1.5 rounded-xl font-bold capitalize transition ${u.persona === role ? 'bg-forest-emerald text-white' : 'text-forest-light hover:bg-white/10'}">
+              ${role}
+            </button>
+          `).join('')}
+        </div>
+      </div>
+
+      ${u.persona === 'tourist' ? renderTouristHub(u) : ''}
+      ${u.persona === 'conserver' ? renderConserverHub(u) : ''}
+      ${u.persona === 'student' ? renderStudentHub(u) : ''}
+
+      <div class="bg-white p-6 rounded-3xl border border-forest-softgrey reveal-on-scroll">
+        <h3 class="font-extrabold text-forest-deep text-lg mb-3">Your Saved Sanctuaries (${saved.length})</h3>
+        ${saved.length === 0
+          ? `<p class="text-xs text-gray-500">You haven't bookmarked any reserves yet. Visit <button onclick="navigate('sanctuaries')" class="text-forest-emerald font-bold underline">Explore Sanctuaries</button> to save favourites.</p>`
+          : `<div class="grid grid-cols-1 md:grid-cols-3 gap-4">${saved.map(s => renderSanctuaryCard(s)).join('')}</div>`}
+      </div>
+    </section>
+  `;
+}
+
+function switchUserPersona(role) {
+  if (!AppState.currentUser) return;
+  AppState.currentUser.persona = role;
+  updateActiveNav();
+  renderCurrentRoute();
+  showToast(`Switched navigation & workspace to ${role.toUpperCase()}.`);
+}
+
+function renderTouristHub(u) {
+  const myBookings = AppState.bookings.filter(b => b.userName === u.name || b.userId === u.uid);
+  return `
+    <div class="space-y-8">
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 reveal-on-scroll">
+        <button onclick="navigate('ecotourism')" class="text-left bg-white p-4 rounded-2xl border border-forest-softgrey hover:border-forest-emerald transition">
+          <div class="w-8 h-8 rounded-lg bg-forest-light text-forest-deep flex items-center justify-center font-bold mb-2">01</div>
+          <h3 class="font-extrabold text-forest-deep text-xs">Book Sanctuary</h3>
+          <p class="text-[11px] text-gray-500 mt-0.5">Demo safari permits</p>
+        </button>
+        <a href="#tourist-report-box" class="text-left bg-white p-4 rounded-2xl border border-forest-softgrey hover:border-forest-emerald transition">
+          <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-900 flex items-center justify-center font-bold mb-2">02</div>
+          <h3 class="font-extrabold text-forest-deep text-xs">Report to Sanctuary</h3>
+          <p class="text-[11px] text-gray-500 mt-0.5">Sightings & alerts</p>
+        </a>
+        <a href="#tourist-route-box" class="text-left bg-white p-4 rounded-2xl border border-forest-softgrey hover:border-forest-emerald transition">
+          <div class="w-8 h-8 rounded-lg bg-forest-light text-forest-deep flex items-center justify-center font-bold mb-2">03</div>
+          <h3 class="font-extrabold text-forest-deep text-xs">Route Planner</h3>
+          <p class="text-[11px] text-gray-500 mt-0.5">Access & rail/air hubs</p>
+        </a>
+        <button onclick="navigate('sanctuaries')" class="text-left bg-white p-4 rounded-2xl border border-forest-softgrey hover:border-forest-emerald transition">
+          <div class="w-8 h-8 rounded-lg bg-forest-light text-forest-deep flex items-center justify-center font-bold mb-2">04</div>
+          <h3 class="font-extrabold text-forest-deep text-xs">Smart Finder</h3>
+          <p class="text-[11px] text-gray-500 mt-0.5">Filter by species/state</p>
+        </button>
+        <button onclick="navigate('sanctuaries')" class="text-left bg-white p-4 rounded-2xl border border-forest-softgrey hover:border-forest-emerald transition">
+          <div class="w-8 h-8 rounded-lg bg-forest-light text-forest-deep flex items-center justify-center font-bold mb-2">05</div>
+          <h3 class="font-extrabold text-forest-deep text-xs">Compare Reserves</h3>
+          <p class="text-[11px] text-gray-500 mt-0.5">Side-by-side metrics</p>
+        </button>
+        <button onclick="navigate('satellite')" class="text-left bg-white p-4 rounded-2xl border border-forest-softgrey hover:border-forest-emerald transition">
+          <div class="w-8 h-8 rounded-lg bg-forest-light text-forest-deep flex items-center justify-center font-bold mb-2">06</div>
+          <h3 class="font-extrabold text-forest-deep text-xs">Satellite View</h3>
+          <p class="text-[11px] text-gray-500 mt-0.5">Terrain & coordinates</p>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 reveal-on-scroll">
+        <div id="tourist-route-box" class="lg:col-span-6 bg-white p-6 rounded-3xl border border-forest-softgrey space-y-4">
+          <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Tourist Route Planner</span>
+          <h3 class="text-xl font-extrabold text-forest-deep">Plan Your Sanctuary Access Route</h3>
+          <form onsubmit="calculateSanctuaryRoute(event)" class="space-y-3 text-xs">
+            <div>
+              <label class="block font-bold text-gray-700 mb-1">Starting City / Hub</label>
+              <input id="route-origin" type="text" required value="${u.city}" placeholder="e.g., New Delhi, Kolkata, Kochi" class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm" />
+            </div>
+            <div>
+              <label class="block font-bold text-gray-700 mb-1">Destination Wildlife Sanctuary</label>
+              <select id="route-dest" class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm">
+                ${AppState.sanctuaries.map(s => `<option value="${s.id}">${s.name} (${s.state})</option>`).join('')}
+              </select>
+            </div>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-forest-deep hover:bg-forest-emerald text-white font-bold transition">Generate Route Guidance</button>
+          </form>
+          ${AppState.routePlannerResult ? `
+            <div class="p-4 rounded-2xl bg-forest-offwhite border border-forest-emerald/30 text-xs space-y-1.5">
+              <p class="font-extrabold text-forest-deep">${AppState.routePlannerResult.origin} &rarr; ${AppState.routePlannerResult.destName}</p>
+              <p><strong>Nearest Gateway Hub:</strong> ${AppState.routePlannerResult.nearestCity}</p>
+              <p><strong>Coordinates:</strong> ${AppState.routePlannerResult.coords}</p>
+              <p class="text-gray-700"><strong>Access Advisory:</strong> ${AppState.routePlannerResult.tip}</p>
+            </div>
+          ` : ''}
+        </div>
+
+        <div id="tourist-report-box" class="lg:col-span-6 bg-white p-6 rounded-3xl border border-forest-softgrey space-y-4">
+          <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Citizen Ranger Log</span>
+          <h3 class="text-xl font-extrabold text-forest-deep">Report to a Wildlife Sanctuary</h3>
+          <p class="text-xs text-gray-600">Submit sightings, plastic alerts, or trail observations directly to sanctuary administrators.</p>
+          <form onsubmit="submitSanctuaryReport(event)" class="space-y-3 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <select id="rep-sanctuary" class="rounded-xl border border-gray-300 px-3 py-2.5 text-sm">
+                ${AppState.sanctuaries.map(s => `<option value="${s.name}">${s.name}</option>`).join('')}
+              </select>
+              <select id="rep-type" class="rounded-xl border border-gray-300 px-3 py-2.5 text-sm">
+                <option value="Wildlife Sighting">Wildlife Sighting</option>
+                <option value="Litter / Plastic Alert">Litter / Plastic Alert</option>
+                <option value="Trail / Gate Condition">Trail / Gate Condition</option>
+                <option value="Safety / Rule Violation">Safety / Rule Violation</option>
+              </select>
+            </div>
+            <textarea id="rep-details" rows="3" required placeholder="Describe location zone, time, and observation details..." class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm"></textarea>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-bold transition">Submit Sanctuary Report</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="bg-white p-6 rounded-3xl border border-forest-softgrey reveal-on-scroll">
+        <h3 class="font-extrabold text-forest-deep mb-3">My Safari Bookings (${myBookings.length})</h3>
+        ${myBookings.length === 0 ? `<p class="text-xs text-gray-500">No bookings yet. Click "Book Sanctuary" above to reserve a demo slot.</p>` : `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            ${myBookings.map(b => `
+              <div class="p-3.5 rounded-xl bg-forest-offwhite border border-forest-softgrey flex justify-between items-center">
+                <div><strong class="text-forest-deep block">${b.sanctuaryName}</strong><span>${b.visitDate} • ${b.visitors} guests • ₹${b.amountINR}</span></div>
+                <span class="px-2.5 py-1 rounded-full font-bold ${b.status === 'DONE' ? 'bg-forest-light text-forest-deep' : 'bg-amber-100 text-amber-900'}">${b.status}</span>
+              </div>
+            `).join('')}
+          </div>
+        `}
+      </div>
+    </div>
+  `;
+}
+
+function calculateSanctuaryRoute(e) {
+  e.preventDefault();
+  const origin = document.getElementById('route-origin').value.trim();
+  const destId = document.getElementById('route-dest').value;
+  const s = AppState.sanctuaries.find(x => x.id === destId);
+  AppState.routePlannerResult = {
+    origin,
+    destName: s.name,
+    nearestCity: s.nearestCity,
+    coords: `${s.lat.toFixed(4)}° N, ${s.lng.toFixed(4)}° E`,
+    tip: s.routeTip
+  };
+  renderCurrentRoute();
+}
+
+function submitSanctuaryReport(e) {
+  e.preventDefault();
+  AppState.sanctuaryReports.unshift({
+    id: 'REP-' + Date.now(),
+    reporterName: AppState.currentUser.name,
+    sanctuaryName: document.getElementById('rep-sanctuary').value,
+    reportType: document.getElementById('rep-type').value,
+    details: document.getElementById('rep-details').value.trim(),
+    date: new Date().toISOString().split('T')[0]
+  });
+  e.target.reset();
+  showToast('Sanctuary report logged and forwarded to Admin Console!');
+}
+
+function renderConserverHub(u) {
+  return `
+    <div class="space-y-8">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 reveal-on-scroll">
+        <a href="#conserver-docs-box" class="bg-white p-4 rounded-2xl border border-forest-softgrey hover:border-forest-emerald transition">
+          <span class="text-xs font-bold text-forest-emerald uppercase">01 • Documents</span>
+          <h3 class="font-extrabold text-forest-deep text-sm mt-1">Forest Health Briefs</h3>
+          <p class="text-[11px] text-gray-500 mt-0.5">Sample canopy & ISFR notes</p>
+        </a>
+        <a href="#conserver-species-box" class="bg-white p-4 rounded-2xl border border-forest-softgrey hover:border-forest-emerald transition">
+          <span class="text-xs font-bold text-forest-emerald uppercase">02 • Fauna Data</span>
+          <h3 class="font-extrabold text-forest-deep text-sm mt-1">Endangered Species</h3>
+          <p class="text-[11px] text-gray-500 mt-0.5">Priority reserve fauna</p>
+        </a>
+        <button onclick="navigate('intelligence')" class="text-left bg-white p-4 rounded-2xl border border-forest-softgrey hover:border-forest-emerald transition">
+          <span class="text-xs font-bold text-forest-emerald uppercase">03 • Analytics</span>
+          <h3 class="font-extrabold text-forest-deep text-sm mt-1">Conservation Impact</h3>
+          <p class="text-[11px] text-gray-500 mt-0.5">NDVI & health metrics</p>
+        </button>
+        <a href="#conserver-portals-box" class="bg-white p-4 rounded-2xl border border-forest-softgrey hover:border-forest-emerald transition">
+          <span class="text-xs font-bold text-forest-emerald uppercase">04 • External Links</span>
+          <h3 class="font-extrabold text-forest-deep text-sm mt-1">Research Websites</h3>
+          <p class="text-[11px] text-gray-500 mt-0.5">FSI, WII, IUCN & GBIF</p>
+        </a>
+      </div>
+
+      <div id="conserver-docs-box" class="bg-white p-7 rounded-3xl border border-forest-softgrey reveal-on-scroll">
+        <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Conservation Knowledge Repository</span>
+        <h3 class="text-2xl font-extrabold text-forest-deep mt-1 mb-4">Recent Samples & Documents on Forest Health</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          ${AppState.conservationDocuments.map(doc => `
+            <div class="p-5 rounded-2xl bg-forest-offwhite border border-forest-softgrey flex flex-col justify-between">
+              <div>
+                <div class="flex justify-between text-[11px] font-bold text-forest-emerald mb-1">
+                  <span>${doc.category}</span><span>${doc.year}</span>
+                </div>
+                <h4 class="font-extrabold text-sm text-forest-deep">${doc.title}</h4>
+                <p class="text-xs text-gray-600 mt-2 leading-relaxed">${doc.summary}</p>
+              </div>
+              <button onclick="openDocumentPreview('${doc.id}')" class="mt-4 w-full py-2 rounded-xl bg-white hover:bg-forest-light text-forest-deep font-bold text-xs border border-forest-softgrey transition">
+                Open Sample Document
+              </button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 reveal-on-scroll">
+        <div id="conserver-species-box" class="lg:col-span-6 bg-white p-6 rounded-3xl border border-forest-softgrey space-y-3">
+          <h3 class="text-xl font-extrabold text-forest-deep">Knowledge About Endangered Species</h3>
+          <div class="space-y-2.5 text-xs">
+            ${AppState.sanctuaries.map(s => `
+              <div class="p-3 rounded-xl bg-forest-offwhite border border-forest-softgrey">
+                <strong class="text-forest-deep">${s.name} (${s.state})</strong>
+                <p class="text-gray-600 mt-0.5">Priority Fauna: ${s.endangeredSpecies.join(', ')}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div id="conserver-portals-box" class="lg:col-span-6 bg-forest-deep text-white p-6 rounded-3xl space-y-4">
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">Scientific References</span>
+          <h3 class="text-xl font-extrabold">Useful Websites for Conservation Research</h3>
+          <div class="space-y-3">
+            ${AppState.researchPortals.map(rp => `
+              <a href="${rp.url}" target="_blank" rel="noopener noreferrer" class="block p-3.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 transition">
+                <div class="flex justify-between items-center font-bold text-sm text-white">
+                  <span>${rp.name}</span><span>&nearr;</span>
+                </div>
+                <p class="text-xs text-forest-light/85 mt-1">${rp.desc}</p>
+              </a>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function openDocumentPreview(docId) {
+  const doc = AppState.conservationDocuments.find(d => d.id === docId);
+  if (!doc) return;
+  const modal = document.getElementById('modal-content');
+  document.getElementById('modal-backdrop').classList.remove('hidden');
+  modal.innerHTML = `
+    <div class="p-6 sm:p-8 space-y-4">
+      <div class="flex justify-between items-start">
+        <span class="text-xs font-bold uppercase text-forest-emerald">${doc.category} • ${doc.year}</span>
+        <button onclick="closeModal()" class="text-2xl text-gray-400 leading-none">&times;</button>
+      </div>
+      <h3 class="text-xl font-extrabold text-forest-deep">${doc.title}</h3>
+      <p class="text-sm text-gray-700 leading-relaxed">${doc.summary}</p>
+      <div class="p-4 rounded-xl bg-forest-offwhite border border-forest-softgrey text-xs text-gray-600 space-y-1">
+        <p><strong>Key Indicator Reference:</strong> Canopy density classes paired with multi-temporal NDVI (0.60–0.85 healthy baseline) and ground transect validation.</p>
+        <p><strong>Status:</strong> Sample Conservation Reference Brief prepared for VanaDarpan Conserver Workspace.</p>
+      </div>
+      <div class="flex justify-end">
+        <button onclick="closeModal()" class="px-5 py-2 rounded-xl bg-forest-deep text-white text-xs font-bold">Close Document</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderStudentHub(u) {
+  return `
+    <div class="space-y-8">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5 reveal-on-scroll">
+        ${[
+          { module: 'Module 01', title: 'Indian Forest Biomes', summary: 'Compare Himalayan alpine, Indo-Gangetic Sal, Western Ghats evergreen, and Sundarbans mangrove ecosystems.' },
+          { module: 'Module 02', title: 'Remote Sensing & NDVI Basics', summary: 'How satellites measure chlorophyll reflectance using Red and Near-Infrared (NIR) spectral bands.' },
+          { module: 'Module 03', title: 'Wildlife Protection Act, 1972', summary: 'Understand Schedule I–IV protections, National Parks, Wildlife Sanctuaries, and Tiger Reserve governance.' }
+        ].map(m => `
+          <div class="bg-white p-6 rounded-2xl border border-forest-softgrey">
+            <span class="text-xs font-bold text-forest-emerald uppercase">${m.module}</span>
+            <h4 class="font-extrabold text-base text-forest-deep mt-1">${m.title}</h4>
+            <p class="text-xs text-gray-600 mt-2 leading-relaxed">${m.summary}</p>
+          </div>
+        `).join('')}
+      </div>
+
+      <div id="student-quiz-box" class="bg-white p-7 rounded-3xl border border-forest-softgrey reveal-on-scroll">
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Student Assessment</span>
+            <h3 class="text-2xl font-extrabold text-forest-deep">Biodiversity & Wildlife Knowledge Quiz</h3>
+          </div>
+          ${AppState.quizProgress.completed ? `<span class="px-3.5 py-1.5 rounded-full bg-forest-light text-forest-deep font-extrabold text-xs">Latest Score: ${AppState.quizProgress.score} / 5</span>` : ''}
+        </div>
+        ${renderInteractiveQuizForm()}
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================================
+// 10. SMART SANCTUARY FINDER PAGE
+// ============================================================================
+function renderSanctuaryCard(s) {
+  const isSaved = AppState.currentUser?.savedSanctuaries?.includes(s.id);
+  const isCompared = AppState.compareIds.includes(s.id);
+
+  return `
+    <div class="reveal-on-scroll bg-white rounded-2xl border border-forest-softgrey overflow-hidden shadow-xs hover:shadow-md transition flex flex-col justify-between">
+      <div>
+        <div class="relative h-48 overflow-hidden bg-forest-deep">
+          <img src="${s.image}" alt="${s.name}" class="w-full h-full object-cover hover:scale-105 transition duration-500" />
+          <span class="absolute top-3 left-3 bg-forest-deep/90 text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg">${s.state}</span>
+          <span class="absolute top-3 right-3 bg-white/95 text-forest-deep text-xs font-extrabold px-2.5 py-1 rounded-lg shadow-xs">
+            Score: ${s.healthScore}/100
+          </span>
+        </div>
+        <div class="p-5">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-forest-emerald">${s.category}</p>
+          <h3 class="font-extrabold text-lg text-forest-deep mt-0.5">${s.name}</h3>
+          <p class="text-xs text-gray-600 mt-2 line-clamp-2 leading-relaxed">${s.description}</p>
+          <div class="mt-3 flex flex-wrap gap-1.5">
+            ${s.endangeredSpecies.slice(0, 3).map(sp => `<span class="text-[11px] bg-forest-offwhite text-forest-darktext px-2 py-0.5 rounded-md border border-forest-softgrey">${sp}</span>`).join('')}
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 pb-5 pt-2 border-t border-forest-softgrey/70 flex items-center justify-between gap-2">
+        <button onclick="openSanctuaryDetail('${s.id}')" class="px-3.5 py-2 rounded-xl bg-forest-deep hover:bg-forest-emerald text-white text-xs font-bold transition">
+          View Details
+        </button>
+        <div class="flex items-center gap-1.5">
+          <button onclick="toggleCompareSanctuary('${s.id}')" class="px-2.5 py-2 rounded-xl border text-xs font-semibold transition ${isCompared ? 'bg-forest-light border-forest-emerald text-forest-deep' : 'border-gray-200 text-gray-600 hover:bg-forest-offwhite'}">
+            ${isCompared ? 'Comparing' : 'Compare'}
+          </button>
+          <button onclick="toggleFavouriteSanctuary('${s.id}')" title="Save to Favourites" class="p-2 rounded-xl border transition ${isSaved ? 'bg-red-50 border-red-200 text-red-600' : 'border-gray-200 text-gray-500 hover:bg-forest-offwhite'}">
+            ${isSaved ? '&#9829;' : '&#9825;'}
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderSanctuariesPage() {
+  const { search, state, category } = AppState.selectedSanctuaryFilter;
+  const states = ['ALL', ...new Set(AppState.sanctuaries.map(s => s.state))];
+  const categories = ['ALL', ...new Set(AppState.sanctuaries.map(s => s.category))];
+
+  const filtered = AppState.sanctuaries.filter(s => {
+    const matchSearch = s.name.toLowerCase().includes(search.toLowerCase()) ||
+                        s.endangeredSpecies.some(sp => sp.toLowerCase().includes(search.toLowerCase()));
+    const matchState = state === 'ALL' || s.state === state;
+    const matchCat = category === 'ALL' || s.category === category;
+    return matchSearch && matchState && matchCat;
+  });
+
+  const comparedItems = AppState.sanctuaries.filter(s => AppState.compareIds.includes(s.id));
+
+  return `
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      <div class="reveal-on-scroll">
+        <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Smart Sanctuary Finder</span>
+        <h1 class="text-3xl font-extrabold text-forest-deep mt-1">Discover India's Wildlife Sanctuaries</h1>
+        <p class="text-sm text-gray-600 mt-1">Search by reserve or species, compare ecological scores side-by-side, and save favourites to your profile.</p>
+      </div>
+
+      <div class="bg-white p-4 rounded-2xl border border-forest-softgrey shadow-xs grid grid-cols-1 md:grid-cols-3 gap-3 reveal-on-scroll">
+        <input type="text" value="${search}" oninput="updateSanctuaryFilter('search', this.value)" placeholder="Search sanctuary or species (e.g., Tiger, Rhino)..." class="rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-forest-emerald focus:outline-none" />
+        <select onchange="updateSanctuaryFilter('state', this.value)" class="rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm">
+          ${states.map(st => `<option value="${st}" ${st === state ? 'selected' : ''}>${st === 'ALL' ? 'All States' : st}</option>`).join('')}
+        </select>
+        <select onchange="updateSanctuaryFilter('category', this.value)" class="rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm">
+          ${categories.map(c => `<option value="${c}" ${c === category ? 'selected' : ''}>${c === 'ALL' ? 'All Reserve Categories' : c}</option>`).join('')}
+        </select>
+      </div>
+
+      ${comparedItems.length > 0 ? `
+        <div class="bg-white p-6 rounded-2xl border-2 border-forest-emerald/40 shadow-sm">
+          <div class="flex justify-between items-center mb-4">
+            <h3 class="font-extrabold text-forest-deep">Sanctuary Comparison (${comparedItems.length}/3 selected)</h3>
+            <button onclick="AppState.compareIds=[]; renderCurrentRoute();" class="text-xs text-red-600 font-semibold hover:underline">Clear Comparison</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="border-b border-forest-softgrey text-gray-500">
+                  <th class="py-2 pr-4">Metric (Sample Baseline)</th>
+                  ${comparedItems.map(c => `<th class="py-2 px-4 font-extrabold text-forest-deep text-sm">${c.name}</th>`).join('')}
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-forest-softgrey">
+                <tr><td class="py-2.5 font-semibold">State</td>${comparedItems.map(c => `<td class="py-2.5 px-4">${c.state}</td>`).join('')}</tr>
+                <tr><td class="py-2.5 font-semibold">Area (sq. km)</td>${comparedItems.map(c => `<td class="py-2.5 px-4">${c.areaSqKm.toLocaleString()} km²</td>`).join('')}</tr>
+                <tr><td class="py-2.5 font-semibold">Forest Health Score</td>${comparedItems.map(c => `<td class="py-2.5 px-4 font-bold text-forest-emerald">${c.healthScore}/100</td>`).join('')}</tr>
+                <tr><td class="py-2.5 font-semibold">Canopy Cover</td>${comparedItems.map(c => `<td class="py-2.5 px-4">${c.canopyCoverPct}%</td>`).join('')}</tr>
+                <tr><td class="py-2.5 font-semibold">Sample NDVI</td>${comparedItems.map(c => `<td class="py-2.5 px-4">${c.ndviSample}</td>`).join('')}</tr>
+                <tr><td class="py-2.5 font-semibold">Best Season</td>${comparedItems.map(c => `<td class="py-2.5 px-4">${c.bestSeason}</td>`).join('')}</tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ` : ''}
+
+      ${filtered.length === 0
+        ? `<div class="bg-white p-10 rounded-2xl text-center text-gray-500 border border-forest-softgrey">No sanctuaries match your filter criteria.</div>`
+        : `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">${filtered.map(s => renderSanctuaryCard(s)).join('')}</div>`}
+    </section>
+  `;
+}
+
+function updateSanctuaryFilter(key, val) {
+  AppState.selectedSanctuaryFilter[key] = val;
+  renderCurrentRoute();
+}
+
+function toggleCompareSanctuary(id) {
+  const idx = AppState.compareIds.indexOf(id);
+  if (idx >= 0) AppState.compareIds.splice(idx, 1);
+  else {
+    if (AppState.compareIds.length >= 3) { showToast('You can compare up to 3 sanctuaries at a time.'); return; }
+    AppState.compareIds.push(id);
+  }
+  renderCurrentRoute();
+}
+
+function toggleFavouriteSanctuary(id) {
+  if (!AppState.currentUser) {
+    showToast('Please select your role and sign in to save favourites.');
+    openAuthModal('signup', true);
+    return;
+  }
+  const list = AppState.currentUser.savedSanctuaries;
+  const idx = list.indexOf(id);
+  if (idx >= 0) { list.splice(idx, 1); showToast('Removed from saved sanctuaries.'); }
+  else { list.push(id); showToast('Saved to your profile favourites!'); }
+  renderCurrentRoute();
+}
+
+function openSanctuaryDetail(id) {
+  const s = AppState.sanctuaries.find(item => item.id === id);
+  if (!s) return;
+  const modal = document.getElementById('modal-content');
+  document.getElementById('modal-backdrop').classList.remove('hidden');
+
+  modal.innerHTML = `
+    <div>
+      <div class="relative h-56 bg-forest-deep">
+        <img src="${s.image}" alt="${s.name}" class="w-full h-full object-cover" />
+        <button onclick="closeModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/60 text-white font-bold text-lg flex items-center justify-center hover:bg-black">&times;</button>
+        <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent p-6 text-white">
+          <span class="text-xs font-bold uppercase text-emerald-300">${s.state} • ${s.district}</span>
+          <h2 class="text-2xl font-extrabold">${s.name}</h2>
+        </div>
+      </div>
+      <div class="p-6 space-y-4 text-sm">
+        <p class="text-gray-700 leading-relaxed">${s.description}</p>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-forest-offwhite p-3.5 rounded-xl border border-forest-softgrey text-xs">
+          <div><span class="text-gray-500 block">Health Score (Est.)</span><strong class="text-forest-emerald text-base">${s.healthScore}/100</strong></div>
+          <div><span class="text-gray-500 block">Canopy Cover</span><strong class="text-forest-deep text-base">${s.canopyCoverPct}%</strong></div>
+          <div><span class="text-gray-500 block">Protected Area</span><strong class="text-forest-deep text-base">${s.areaSqKm} km²</strong></div>
+          <div><span class="text-gray-500 block">Best Season</span><strong class="text-forest-deep">${s.bestSeason}</strong></div>
+        </div>
+        <div>
+          <h4 class="font-bold text-forest-deep text-xs uppercase tracking-wider mb-1">Biodiversity & Habitat</h4>
+          <p class="text-xs text-gray-600 leading-relaxed">${s.biodiversitySummary}</p>
+        </div>
+        <div>
+          <h4 class="font-bold text-forest-deep text-xs uppercase tracking-wider mb-1.5">Keystone & Endangered Fauna</h4>
+          <div class="flex flex-wrap gap-1.5">
+            ${s.endangeredSpecies.map(sp => `<span class="text-xs bg-forest-light text-forest-deep font-semibold px-2.5 py-1 rounded-lg">${sp}</span>`).join('')}
+          </div>
+        </div>
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950">
+          <strong>Route & Access Note:</strong> ${s.routeTip}
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-gray-300 text-xs font-semibold">Close</button>
+          <button onclick="closeModal(); navigate('ecotourism')" class="px-4 py-2 rounded-xl bg-forest-emerald text-white text-xs font-bold hover:bg-forest-deep">Book Demo Safari</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================================
+// 11. FOREST INTELLIGENCE & SATELLITE PAGES
+// ============================================================================
+function renderIntelligencePage() {
+  const { state } = AppState.intelligenceFilter;
+  const states = ['ALL', ...new Set(AppState.sanctuaries.map(s => s.state))];
+  const filtered = AppState.sanctuaries.filter(s => (state === 'ALL' || s.state === state));
+
+  return `
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      <div class="flex flex-wrap justify-between items-end gap-4 reveal-on-scroll">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Ecological Analytics</span>
+          <h1 class="text-3xl font-extrabold text-forest-deep mt-1">Forest Intelligence Dashboard</h1>
+        </div>
+        <span class="text-xs bg-amber-100 border border-amber-300 text-amber-950 font-semibold px-3 py-1.5 rounded-xl">
+          Data Notice: Values shown below are sample baseline estimates
+        </span>
+      </div>
+
+      <div class="bg-white p-4 rounded-2xl border border-forest-softgrey flex flex-wrap gap-3 items-center reveal-on-scroll">
+        <label class="text-xs font-bold text-gray-600">Filter State:</label>
+        <select onchange="AppState.intelligenceFilter.state=this.value; renderCurrentRoute();" class="rounded-xl border border-gray-300 px-3 py-2 text-sm">
+          ${states.map(st => `<option value="${st}" ${st === state ? 'selected' : ''}>${st === 'ALL' ? 'All Monitored States' : st}</option>`).join('')}
+        </select>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 reveal-on-scroll">
+        <div class="bg-white p-6 rounded-2xl border border-forest-softgrey">
+          <h3 class="font-bold text-forest-deep mb-1">Forest Health Score vs. Canopy Cover (%)</h3>
+          <canvas id="healthBarChart" height="220"></canvas>
+        </div>
+        <div class="bg-white p-6 rounded-2xl border border-forest-softgrey">
+          <h3 class="font-bold text-forest-deep mb-1">Multi-Year NDVI Vegetation Trend (Sample)</h3>
+          <canvas id="ndviLineChart" height="220"></canvas>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-forest-softgrey overflow-hidden reveal-on-scroll">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-forest-offwhite text-gray-600 uppercase">
+              <tr>
+                <th class="py-3 px-4">Sanctuary</th>
+                <th class="py-3 px-4">Health Score (Est.)</th>
+                <th class="py-3 px-4">Canopy Cover</th>
+                <th class="py-3 px-4">NDVI (Sample)</th>
+                <th class="py-3 px-4">Pollution Indicator</th>
+                <th class="py-3 px-4">Human Disturbance</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-forest-softgrey">
+              ${filtered.map(s => `
+                <tr class="hover:bg-forest-offwhite/60">
+                  <td class="py-3 px-4 font-bold text-forest-deep">${s.name} <span class="block font-normal text-gray-500">${s.state}</span></td>
+                  <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-full bg-forest-light text-forest-deep font-extrabold">${s.healthScore}/100</span></td>
+                  <td class="py-3 px-4">${s.canopyCoverPct}%</td>
+                  <td class="py-3 px-4 font-mono">${s.ndviSample}</td>
+                  <td class="py-3 px-4">${s.pollutionIndex}</td>
+                  <td class="py-3 px-4">${s.disturbanceLevel}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function initIntelligenceCharts() {
+  setTimeout(() => {
+    const state = AppState.intelligenceFilter.state;
+    const data = AppState.sanctuaries.filter(s => state === 'ALL' || s.state === state);
+
+    const barCtx = document.getElementById('healthBarChart');
+    if (barCtx) {
+      new Chart(barCtx, {
+        type: 'bar',
+        data: {
+          labels: data.map(d => d.name.replace(' National Park', '').replace(' Tiger Reserve', '')),
+          datasets: [
+            { label: 'Health Score (Sample)', data: data.map(d => d.healthScore), backgroundColor: '#16865B', borderRadius: 6 },
+            { label: 'Canopy Cover %', data: data.map(d => d.canopyCoverPct), backgroundColor: '#123D2A', borderRadius: 6 }
+          ]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true, max: 100 } } }
+      });
+    }
+
+    const lineCtx = document.getElementById('ndviLineChart');
+    if (lineCtx) {
+      new Chart(lineCtx, {
+        type: 'line',
+        data: {
+          labels: ['2022', '2023', '2024', '2025', '2026 (Est.)'],
+          datasets: [
+            { label: 'Periyar', data: [0.78, 0.79, 0.80, 0.80, 0.81], borderColor: '#16865B', tension: 0.3 },
+            { label: 'Jim Corbett', data: [0.71, 0.72, 0.73, 0.73, 0.74], borderColor: '#123D2A', tension: 0.3 },
+            { label: 'Sundarbans', data: [0.66, 0.67, 0.68, 0.68, 0.69], borderColor: '#D97706', tension: 0.3 }
+          ]
+        },
+        options: { responsive: true, scales: { y: { min: 0.5, max: 0.9 } } }
+      });
+    }
+  }, 50);
+}
+
+function renderSatellitePage() {
+  return `
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <div class="flex flex-wrap justify-between items-center gap-4 reveal-on-scroll">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Geospatial Workspace</span>
+          <h1 class="text-3xl font-extrabold text-forest-deep">Satellite Monitoring & Reserve Map</h1>
+        </div>
+        <span class="text-xs bg-blue-50 border border-blue-200 text-blue-900 font-semibold px-3 py-1.5 rounded-xl">
+          Interactive Map Active • NASA GIBS WMS Slot Ready
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 reveal-on-scroll">
+        <aside class="lg:col-span-4 bg-white p-5 rounded-2xl border border-forest-softgrey space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Jump to Sanctuary</label>
+            <select onchange="flyToSanctuaryOnMap(this.value)" class="w-full rounded-xl border border-gray-300 p-2.5 text-sm">
+              <option value="">-- Select a Reserve --</option>
+              ${AppState.sanctuaries.map(s => `<option value="${s.id}">${s.name} (${s.state})</option>`).join('')}
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Map Base Layer</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="switchSatBaseLayer('terrain')" class="py-2 px-3 rounded-xl border border-forest-emerald bg-forest-light/50 text-forest-deep text-xs font-bold">Terrain / Street</button>
+              <button onclick="switchSatBaseLayer('imagery')" class="py-2 px-3 rounded-xl border border-gray-200 hover:bg-forest-offwhite text-xs font-semibold">Esri World Imagery</button>
+            </div>
+          </div>
+
+          <div id="sat-selected-info" class="p-4 rounded-xl bg-forest-offwhite border border-forest-softgrey text-xs space-y-1.5">
+            <p class="font-bold text-forest-deep">Click any sanctuary marker on the map</p>
+            <p class="text-gray-600">Inspect coordinates, sample NDVI greenness, and canopy coverage.</p>
+          </div>
+        </aside>
+
+        <div class="lg:col-span-8 bg-white p-3 rounded-2xl border border-forest-softgrey">
+          <div id="full-satellite-map" class="w-full h-[520px] rounded-xl"></div>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+let satMapInstance = null;
+let satBaseLayer = null;
+
+function initFullSatelliteMap() {
+  setTimeout(() => {
+    const el = document.getElementById('full-satellite-map');
+    if (!el) return;
+    satMapInstance = L.map(el).setView([22.5937, 78.9629], 5);
+    satBaseLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap &copy; CARTO'
+    }).addTo(satMapInstance);
+
+    AppState.sanctuaries.forEach(s => {
+      const m = L.circleMarker([s.lat, s.lng], {
+        radius: 9, fillColor: '#16865B', color: '#ffffff', weight: 2, fillOpacity: 0.95
+      }).addTo(satMapInstance);
+
+      m.on('click', () => selectSanctuaryOnSatMap(s));
+      m.bindTooltip(s.name);
+    });
+  }, 50);
+}
+
+function switchSatBaseLayer(type) {
+  if (!satMapInstance) return;
+  if (satBaseLayer) satMapInstance.removeLayer(satBaseLayer);
+  const url = type === 'imagery'
+    ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+    : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+  satBaseLayer = L.tileLayer(url, { attribution: type === 'imagery' ? 'Esri World Imagery' : 'OpenStreetMap / CARTO' }).addTo(satMapInstance);
+}
+
+function flyToSanctuaryOnMap(id) {
+  const s = AppState.sanctuaries.find(x => x.id === id);
+  if (!s || !satMapInstance) return;
+  satMapInstance.flyTo([s.lat, s.lng], 9, { duration: 1.2 });
+  selectSanctuaryOnSatMap(s);
+}
+
+function selectSanctuaryOnSatMap(s) {
+  const box = document.getElementById('sat-selected-info');
+  if (!box) return;
+  box.innerHTML = `
+    <span class="text-[10px] font-bold uppercase text-forest-emerald">${s.state}</span>
+    <h4 class="font-extrabold text-sm text-forest-deep">${s.name}</h4>
+    <p class="text-gray-600">Coordinates: ${s.lat.toFixed(4)}° N, ${s.lng.toFixed(4)}° E</p>
+    <div class="grid grid-cols-2 gap-2 pt-2">
+      <div class="bg-white p-2 rounded-lg border border-forest-softgrey">Sample NDVI: <strong>${s.ndviSample}</strong></div>
+      <div class="bg-white p-2 rounded-lg border border-forest-softgrey">Canopy: <strong>${s.canopyCoverPct}%</strong></div>
+    </div>
+  `;
+}
+
+// ============================================================================
+// 12. ECO-TOURISM & DEMO PAYMENT
+// ============================================================================
+function renderEcoTourismPage() {
+  return `
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      <div class="bg-amber-50 border border-amber-300 rounded-2xl p-4 text-xs text-amber-950 reveal-on-scroll">
+        <strong>DEMO BOOKING & PAYMENT INTERFACE:</strong> Showcases eco-tourism booking workflows. Bookings enter the <strong>PENDING</strong> or <strong>DONE</strong> queue inside the Admin Command Centre.
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 reveal-on-scroll">
+        <div class="lg:col-span-7 bg-white p-7 rounded-3xl border border-forest-softgrey shadow-xs">
+          <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Responsible Safari Planner</span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-forest-deep mt-1">Book an Eco-Tourism Safari (Demo)</h1>
+
+          <form onsubmit="launchDemoPaymentModal(event)" class="mt-6 space-y-4">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Select Wildlife Sanctuary</label>
+              <select id="book-sanctuary" required class="w-full rounded-xl border border-gray-300 p-3 text-sm">
+                ${AppState.sanctuaries.map(s => `<option value="${s.id}">${s.name} (${s.state}) — ₹${s.safariFeeINR}/person</option>`).join('')}
+              </select>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">Preferred Visit Date</label>
+                <input id="book-date" type="date" required min="2026-11-21" value="2026-12-10" class="w-full rounded-xl border border-gray-300 p-3 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">Number of Visitors (Max 6)</label>
+                <input id="book-visitors" type="number" min="1" max="6" value="2" required class="w-full rounded-xl border border-gray-300 p-3 text-sm" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">Lead Visitor Name</label>
+                <input id="book-name" type="text" required value="${AppState.currentUser ? AppState.currentUser.name : ''}" placeholder="Full Name" class="w-full rounded-xl border border-gray-300 p-3 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">Contact Email</label>
+                <input id="book-email" type="email" required value="${AppState.currentUser ? AppState.currentUser.email : ''}" placeholder="you@example.com" class="w-full rounded-xl border border-gray-300 p-3 text-sm" />
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-3.5 rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-bold text-sm shadow-sm transition">
+              Proceed to Demo Payment Checkout
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-5 space-y-5">
+          <div class="bg-forest-deep text-white p-6 rounded-3xl space-y-3">
+            <h3 class="font-extrabold text-lg">Zero-Disturbance Safari Code</h3>
+            <ul class="space-y-2 text-xs text-forest-light/90 leading-relaxed">
+              <li>&bull; Maintain at least 30 metres distance from wild fauna; never block movement corridors.</li>
+              <li>&bull; Strictly zero single-use plastics inside core and buffer zones.</li>
+              <li>&bull; Follow registered naturalist instructions and avoid loud audio or flash photography.</li>
+            </ul>
+          </div>
+
+          <div class="bg-white p-6 rounded-3xl border border-forest-softgrey">
+            <h3 class="font-bold text-forest-deep text-sm mb-3">Recent Bookings Feed</h3>
+            <div class="space-y-2 text-xs">
+              ${AppState.bookings.map(b => `
+                <div class="p-3 rounded-xl bg-forest-offwhite border border-forest-softgrey flex justify-between items-center">
+                  <div>
+                    <strong class="text-forest-deep block">${b.sanctuaryName}</strong>
+                    <span class="text-gray-500">${b.userName} • ${b.visitDate} (${b.visitors} guests)</span>
+                  </div>
+                  <span class="px-2 py-1 rounded-md font-bold text-[10px] ${b.status === 'DONE' ? 'bg-forest-light text-forest-deep' : 'bg-amber-100 text-amber-900'}">${b.status}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function launchDemoPaymentModal(e) {
+  e.preventDefault();
+  const sanctuaryId = document.getElementById('book-sanctuary').value;
+  const s = AppState.sanctuaries.find(x => x.id === sanctuaryId);
+  const visitDate = document.getElementById('book-date').value;
+  const visitors = parseInt(document.getElementById('book-visitors').value, 10) || 1;
+  const visitorName = document.getElementById('book-name').value;
+  const totalAmountINR = s.safariFeeINR * visitors;
+
+  window.__pendingDemoBooking = { sanctuaryId: s.id, sanctuaryName: s.name, visitDate, visitors, visitorName, totalAmountINR };
+
+  const modal = document.getElementById('modal-content');
+  document.getElementById('modal-backdrop').classList.remove('hidden');
+
+  modal.innerHTML = `
+    <div>
+      <div class="bg-amber-100 border-b border-amber-300 px-4 py-2.5 text-center text-xs font-extrabold text-amber-950">
+        DEMO MODE — Simulated Payment Interface. No real money is charged. Do NOT enter real card/UPI details.
+      </div>
+      <div class="p-6 space-y-4">
+        <div class="flex justify-between items-center">
+          <h3 class="text-xl font-extrabold text-forest-deep">Simulated Checkout</h3>
+          <button onclick="closeModal()" class="text-gray-400 hover:text-gray-700 text-2xl leading-none">&times;</button>
+        </div>
+
+        <div class="bg-forest-offwhite p-4 rounded-xl border border-forest-softgrey text-xs space-y-1.5">
+          <div class="flex justify-between"><span class="text-gray-500">Reserve:</span><strong class="text-forest-deep">${s.name}</strong></div>
+          <div class="flex justify-between"><span class="text-gray-500">Visitor & Date:</span><span>${visitorName} • ${visitDate}</span></div>
+          <div class="flex justify-between"><span class="text-gray-500">Group Size:</span><span>${visitors} visitor(s)</span></div>
+          <div class="flex justify-between pt-2 border-t border-gray-200 text-sm font-extrabold text-forest-deep">
+            <span>Simulated Amount:</span><span>₹${totalAmountINR.toLocaleString('en-IN')}</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <div>
+            <label class="block font-bold text-gray-600 mb-1">Demo Method</label>
+            <select id="demo-pay-method" class="w-full rounded-xl border border-gray-300 p-2.5">
+              <option value="UPI_DEMO">UPI (Simulated)</option>
+              <option value="CARD_DEMO">Card (Simulated)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-gray-600 mb-1">Booking Status Outcome</label>
+            <select id="demo-pay-outcome" class="w-full rounded-xl border border-gray-300 p-2.5">
+              <option value="DONE">Done (Confirmed)</option>
+              <option value="PENDING">Pending Permit Verification</option>
+            </select>
+          </div>
+        </div>
+
+        <button onclick="processSimulatedPayment()" class="w-full py-3 rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-bold text-sm transition">
+          Complete Demo Booking
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function processSimulatedPayment() {
+  const b = window.__pendingDemoBooking;
+  if (!b) return;
+  const method = document.getElementById('demo-pay-method').value;
+  const statusOutcome = document.getElementById('demo-pay-outcome').value;
+  const txId = 'DEMO_TXN_' + Math.floor(100000 + Math.random() * 900000);
+
+  AppState.demoTransactions.unshift({
+    txId,
+    userId: AppState.currentUser ? AppState.currentUser.uid : 'guest_demo',
+    sanctuaryName: b.sanctuaryName,
+    amountINR: b.totalAmountINR,
+    method,
+    status: 'SUCCESS',
+    mode: 'DEMO_MODE',
+    date: new Date().toISOString().split('T')[0]
+  });
+
+  AppState.bookings.unshift({
+    id: 'BK-2026-' + Math.floor(100 + Math.random() * 899),
+    userId: AppState.currentUser ? AppState.currentUser.uid : 'guest_demo',
+    userName: b.visitorName,
+    sanctuaryId: b.sanctuaryId,
+    sanctuaryName: b.sanctuaryName,
+    visitDate: b.visitDate,
+    visitors: b.visitors,
+    amountINR: b.totalAmountINR,
+    status: statusOutcome,
+    mode: 'DEMO_MODE',
+    createdAt: new Date().toISOString().split('T')[0]
+  });
+
+  const modal = document.getElementById('modal-content');
+  modal.innerHTML = `
+    <div class="p-8 text-center space-y-4">
+      <div class="inline-block px-3.5 py-1 rounded-full text-xs font-extrabold ${statusOutcome === 'DONE' ? 'bg-forest-light text-forest-deep' : 'bg-amber-100 text-amber-900'}">
+        DEMO BOOKING ${statusOutcome}
+      </div>
+      <h3 class="text-xl font-extrabold text-forest-deep">${b.sanctuaryName}</h3>
+      <p class="text-xs text-gray-600">Simulated Reference: <strong class="font-mono">${txId}</strong> • Tracked in Admin Bookings Queue</p>
+      <button onclick="closeModal(); renderCurrentRoute();" class="px-6 py-2.5 rounded-xl bg-forest-deep text-white text-xs font-bold">Done</button>
+    </div>
+  `;
+}
+
+// ============================================================================
+// 13. LEARNING CENTRE & 5-QUESTION QUIZ
+// ============================================================================
+function renderInteractiveQuizForm() {
+  return `
+    <form onsubmit="gradeLearningQuiz(event)" class="space-y-5 text-sm">
+      <div>
+        <p class="font-bold text-forest-deep mb-2">1. What does a higher NDVI (Normalized Difference Vegetation Index) value generally indicate?</p>
+        <label class="block text-xs mb-1"><input type="radio" name="q1" value="a" required class="mr-2">Dense, healthy green vegetation canopy</label>
+        <label class="block text-xs"><input type="radio" name="q1" value="b" class="mr-2">Urban concrete expansion</label>
+      </div>
+      <div>
+        <p class="font-bold text-forest-deep mb-2">2. Which Indian protected area is the sole wild habitat of the Asiatic Lion?</p>
+        <label class="block text-xs mb-1"><input type="radio" name="q2" value="a" required class="mr-2">Kaziranga National Park</label>
+        <label class="block text-xs"><input type="radio" name="q2" value="b" class="mr-2">Gir National Park & Sanctuary</label>
+      </div>
+      <div>
+        <p class="font-bold text-forest-deep mb-2">3. Why are mangrove forests like the Sundarbans ecologically vital?</p>
+        <label class="block text-xs mb-1"><input type="radio" name="q3" value="a" required class="mr-2">They act as coastal cyclone buffers and blue-carbon sinks</label>
+        <label class="block text-xs"><input type="radio" name="q3" value="b" class="mr-2">They grow only in high-altitude alpine snow</label>
+      </div>
+      <div>
+        <p class="font-bold text-forest-deep mb-2">4. Which endangered primate is endemic to the rainforest canopy of the Western Ghats (e.g., Periyar)?</p>
+        <label class="block text-xs mb-1"><input type="radio" name="q4" value="a" required class="mr-2">Lion-tailed Macaque</label>
+        <label class="block text-xs"><input type="radio" name="q4" value="b" class="mr-2">Snow Leopard</label>
+      </div>
+      <div>
+        <p class="font-bold text-forest-deep mb-2">5. Kanha Tiger Reserve is celebrated for reviving which endangered deer species from near extinction?</p>
+        <label class="block text-xs mb-1"><input type="radio" name="q5" value="a" required class="mr-2">Kashmir Hangul</label>
+        <label class="block text-xs"><input type="radio" name="q5" value="b" class="mr-2">Hard-ground Barasingha (Swamp Deer)</label>
+      </div>
+      <button type="submit" class="px-6 py-2.5 rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-bold text-xs transition">Submit Quiz Answers</button>
+    </form>
+    ${AppState.quizProgress.completed ? `
+      <div class="mt-4 p-4 rounded-xl bg-forest-light text-forest-deep text-xs font-extrabold">
+        Quiz Completed! You scored ${AppState.quizProgress.score} / 5.
+      </div>
+    ` : ''}
+  `;
+}
+
+function renderLearnPage() {
+  return `
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+      <div class="reveal-on-scroll">
+        <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Environmental Learning Centre</span>
+        <h1 class="text-3xl font-extrabold text-forest-deep mt-1">Understanding India's Forest Ecosystems</h1>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 reveal-on-scroll">
+        ${[
+          { title: 'Tropical Evergreen & Semi-Evergreen', region: 'Western Ghats & Northeast India', desc: 'High rainfall (>200 cm) multi-tiered canopies hosting endemic amphibians, hornbills, and Lion-tailed Macaques.' },
+          { title: 'Tropical Moist & Dry Deciduous', region: 'Central India & Himalayan Foothills', desc: 'India’s most widespread forest biome featuring Sal and Teak trees that shed leaves during dry summer months.' },
+          { title: 'Littoral & Mangrove Ecosystems', region: 'Sundarbans, Bhitarkanika & Andaman', desc: 'Salt-tolerant coastal forests with pneumatophore roots that stabilize deltas and buffer storm surges.' }
+        ].map(m => `
+          <div class="bg-white p-6 rounded-2xl border border-forest-softgrey">
+            <span class="text-[11px] font-bold text-forest-emerald uppercase">${m.region}</span>
+            <h3 class="font-extrabold text-lg text-forest-deep mt-1">${m.title}</h3>
+            <p class="text-sm text-gray-600 mt-2 leading-relaxed">${m.desc}</p>
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="bg-white p-7 rounded-3xl border border-forest-softgrey max-w-3xl reveal-on-scroll">
+        <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Knowledge Check</span>
+        <h2 class="text-2xl font-extrabold text-forest-deep mt-1 mb-4">Biodiversity & Ecology Quiz</h2>
+        ${renderInteractiveQuizForm()}
+      </div>
+    </section>
+  `;
+}
+
+function gradeLearningQuiz(e) {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  let score = 0;
+  if (fd.get('q1') === 'a') score++;
+  if (fd.get('q2') === 'b') score++;
+  if (fd.get('q3') === 'a') score++;
+  if (fd.get('q4') === 'a') score++;
+  if (fd.get('q5') === 'b') score++;
+  AppState.quizProgress = { completed: true, score };
+  showToast(`You scored ${score}/5 on the Biodiversity Quiz!`);
+  renderCurrentRoute();
+}
+
+// ============================================================================
+// 14. ABOUT US & FEEDBACK FORM
+// ============================================================================
+function renderAboutPage() {
+  return `
+    <section class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+      <div class="bg-white p-8 rounded-3xl border border-forest-softgrey space-y-4 reveal-on-scroll">
+        <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Green Byte Labs Initiative</span>
+        <h1 class="text-3xl font-extrabold text-forest-deep">About VanaDarpan</h1>
+        <p class="text-sm text-gray-700 leading-relaxed">
+          VanaDarpan is an environmental technology initiative by <strong>Green Byte Labs</strong> that aims to make information about India's forests, wildlife, biodiversity and eco-tourism accessible through technology.
+        </p>
+      </div>
+
+      <div class="bg-white p-8 rounded-3xl border border-forest-softgrey reveal-on-scroll">
+        <h2 class="text-2xl font-extrabold text-forest-deep mb-1">Submit Feedback or Conservation Enquiry</h2>
+        <p class="text-xs text-gray-500 mb-5">All feedback and enquiries appear directly in the Admin Command Centre.</p>
+        <form onsubmit="submitContactForm(event)" class="space-y-4 text-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <input id="contact-name" type="text" required placeholder="Your Name" class="rounded-xl border border-gray-300 px-3.5 py-2.5" />
+            <input id="contact-email" type="email" required placeholder="Email Address" class="rounded-xl border border-gray-300 px-3.5 py-2.5" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <select id="contact-category" class="rounded-xl border border-gray-300 px-3.5 py-2.5">
+              <option value="Platform Feedback">Platform Feedback</option>
+              <option value="Research Collaboration">Research Collaboration</option>
+              <option value="Sanctuary Data Suggestion">Sanctuary Data Suggestion</option>
+            </select>
+            <input id="contact-subject" type="text" required placeholder="Subject" class="rounded-xl border border-gray-300 px-3.5 py-2.5" />
+          </div>
+          <textarea id="contact-message" rows="4" required placeholder="Write your feedback or message..." class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5"></textarea>
+          <button type="submit" class="px-6 py-3 rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-bold text-xs transition">Submit Feedback</button>
+        </form>
+      </div>
+    </section>
+  `;
+}
+
+function submitContactForm(e) {
+  e.preventDefault();
+  AppState.contactMessages.unshift({
+    id: 'MSG-' + Date.now(),
+    name: document.getElementById('contact-name').value.trim(),
+    email: document.getElementById('contact-email').value.trim(),
+    category: document.getElementById('contact-category').value,
+    subject: document.getElementById('contact-subject').value.trim(),
+    message: document.getElementById('contact-message').value.trim(),
+    read: false,
+    date: new Date().toISOString().split('T')[0]
+  });
+  e.target.reset();
+  showToast('Feedback submitted! Recorded in Admin Dashboard.');
+}
+
+function submitConservationPledge(e) {
+  e.preventDefault();
+  AppState.pledges.unshift({
+    id: 'PL-' + Date.now(),
+    name: document.getElementById('pledge-name').value.trim(),
+    city: document.getElementById('pledge-city').value.trim(),
+    pledge: document.getElementById('pledge-text').value.trim(),
+    date: new Date().toISOString().split('T')[0]
+  });
+  showToast('Thank you! Your conservation pledge has been recorded.');
+  renderCurrentRoute();
+}
+
+// ============================================================================
+// 15. STANDALONE ADMIN WINDOW (Completely Separate from Public Upper Bar)
+// ============================================================================
+function renderStandaloneAdminWindow() {
+  if (!AppState.adminAuthenticated) {
+    const isLocked = Date.now() < ADMIN_CREDENTIALS.lockedUntil;
+    return `
+      <div class="min-h-screen bg-[#0D2B1E] flex flex-col justify-center items-center px-4 py-12">
+        <div class="w-full max-w-md bg-white p-8 rounded-3xl shadow-2xl border border-forest-light space-y-5">
+          <div class="flex justify-between items-start">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">Green Byte Labs • Secure Gateway</span>
+              <h1 class="text-2xl font-extrabold text-forest-deep mt-1">Admin Portal Login</h1>
+            </div>
+            <button onclick="exitAdminWindow()" class="text-xs font-bold text-gray-500 hover:text-forest-deep underline">&larr; Public Site</button>
+          </div>
+
+          <p class="text-xs text-gray-600">Separate administrative environment. Public navigation and customer panels are isolated from this console.</p>
+
+          ${ADMIN_CREDENTIALS.errorMessage ? `
+            <div class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-semibold">
+              ${ADMIN_CREDENTIALS.errorMessage}
+            </div>
+          ` : ''}
+
+          ${isLocked ? `
+            <div class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-semibold">
+              Too many failed attempts. Portal locked temporarily for 60 seconds.
+            </div>
+          ` : `
+            <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">Administrator Email / Username</label>
+                <input id="admin-username" type="text" autocomplete="off" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-forest-emerald focus:outline-none" placeholder="admin@gbl.com" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">Administrator Password</label>
+                <input id="admin-password" type="password" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-forest-emerald focus:outline-none" placeholder="Enter password" />
+              </div>
+              <button type="submit" class="w-full py-3 rounded-xl bg-forest-deep hover:bg-forest-emerald text-white font-bold text-sm transition">
+                Sign In to Admin Window
+              </button>
+            </form>
+          `}
+        </div>
+      </div>
+    `;
+  }
+
+  const pendingBookings = AppState.bookings.filter(b => b.status === 'PENDING');
+  const doneBookings = AppState.bookings.filter(b => b.status === 'DONE');
+  const activeCustomers = AppState.users.filter(u => u.status === 'Active');
+
+  return `
+    <div class="min-h-screen bg-[#F2F6F3]">
+      <!-- Dedicated Admin-Only Header (Completely separate from public navbar) -->
+      <div class="bg-[#0D2B1E] text-white border-b border-emerald-900 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex justify-between items-center">
+          <div class="flex items-center gap-3">
+            <span class="px-2.5 py-1 rounded-lg bg-amber-400 text-forest-deep font-extrabold text-xs uppercase tracking-wider">ADMIN CONSOLE</span>
+            <span class="font-bold text-sm sm:text-base">VanaDarpan Operations & Registry</span>
+          </div>
+          <div class="flex items-center gap-3 text-xs">
+            <span class="hidden sm:inline text-emerald-200">${ADMIN_CREDENTIALS.email}</span>
+            <button onclick="exitAdminWindow()" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold transition">
+              Exit Admin & Return to Site
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        <!-- Admin Overview KPIs -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+          <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-2xs"><p class="text-xs text-gray-500">Active Customers</p><p class="text-2xl font-extrabold text-forest-deep">${activeCustomers.length}</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-2xs"><p class="text-xs text-gray-500">Wildlife Sanctuaries</p><p class="text-2xl font-extrabold text-forest-emerald">${AppState.sanctuaries.length}</p></div>
+          <div class="bg-amber-50 p-4 rounded-2xl border border-amber-300 shadow-2xs"><p class="text-xs text-amber-900 font-bold">Pending Bookings</p><p class="text-2xl font-extrabold text-amber-950">${pendingBookings.length}</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-2xs"><p class="text-xs text-gray-500">Done Bookings</p><p class="text-2xl font-extrabold text-forest-deep">${doneBookings.length}</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-2xs"><p class="text-xs text-gray-500">Feedback Messages</p><p class="text-2xl font-extrabold text-forest-deep">${AppState.contactMessages.length}</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-2xs"><p class="text-xs text-gray-500">Field Reports</p><p class="text-2xl font-extrabold text-forest-emerald">${AppState.sanctuaryReports.length}</p></div>
+        </div>
+
+        <!-- 1. PENDING & DONE BOOKINGS -->
+        <div class="bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-2xs">
+          <div class="p-5 border-b border-gray-200 flex flex-wrap justify-between items-center gap-2">
+            <div>
+              <h2 class="font-extrabold text-lg text-forest-deep">Safari Bookings (Pending & Done)</h2>
+              <p class="text-xs text-gray-500">Approve pending bookings to mark them as Done.</p>
+            </div>
+            <div class="flex gap-2 text-xs font-bold">
+              <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900">Pending: ${pendingBookings.length}</span>
+              <span class="px-3 py-1 rounded-full bg-forest-light text-forest-deep">Done: ${doneBookings.length}</span>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-gray-50 text-gray-600 uppercase">
+                <tr>
+                  <th class="py-3 px-4">Booking ID</th>
+                  <th class="py-3 px-4">Customer</th>
+                  <th class="py-3 px-4">Wildlife Sanctuary</th>
+                  <th class="py-3 px-4">Visit Date & Guests</th>
+                  <th class="py-3 px-4">Amount</th>
+                  <th class="py-3 px-4">Status</th>
+                  <th class="py-3 px-4">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-200">
+                ${AppState.bookings.map(b => `
+                  <tr>
+                    <td class="py-3 px-4 font-mono font-bold">${b.id}</td>
+                    <td class="py-3 px-4 font-semibold">${b.userName}</td>
+                    <td class="py-3 px-4">${b.sanctuaryName}</td>
+                    <td class="py-3 px-4">${b.visitDate} (${b.visitors} guests)</td>
+                    <td class="py-3 px-4 font-bold">₹${b.amountINR.toLocaleString('en-IN')}</td>
+                    <td class="py-3 px-4">
+                      <span class="px-2.5 py-1 rounded-full font-bold ${b.status === 'DONE' ? 'bg-forest-light text-forest-deep' : 'bg-amber-100 text-amber-900'}">
+                        ${b.status}
+                      </span>
+                    </td>
+                    <td class="py-3 px-4">
+                      ${b.status === 'PENDING'
+                        ? `<button onclick="adminMarkBookingDone('${b.id}')" class="px-3 py-1.5 rounded-lg bg-forest-emerald hover:bg-forest-deep text-white font-bold transition">Mark Done</button>`
+                        : `<span class="text-gray-400 font-semibold">Completed</span>`}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 2. ADD NEW OR CHANGE NAMES OF WILDLIFE SANCTUARIES -->
+        <div class="bg-white p-6 rounded-3xl border border-gray-200 space-y-5 shadow-2xs">
+          <div>
+            <h2 class="font-extrabold text-lg text-forest-deep">Manage Wildlife Sanctuaries (Add New or Rename Existing)</h2>
+            <p class="text-xs text-gray-500">All additions or name edits update the public Sanctuary Finder, Route Planner, and Maps immediately.</p>
+          </div>
+
+          <form onsubmit="adminAddSanctuary(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs bg-forest-offwhite p-4 rounded-2xl border border-forest-softgrey">
+            <input id="adm-s-name" type="text" required placeholder="New Sanctuary Name (e.g., Bandipur National Park)" class="rounded-xl border border-gray-300 px-3.5 py-2.5 bg-white" />
+            <input id="adm-s-state" type="text" required placeholder="State (e.g., Karnataka)" class="rounded-xl border border-gray-300 px-3.5 py-2.5 bg-white" />
+            <input id="adm-s-cat" type="text" required placeholder="Category (e.g., Tiger Reserve)" class="rounded-xl border border-gray-300 px-3.5 py-2.5 bg-white" />
+            <input id="adm-s-lat" type="number" step="any" required placeholder="Latitude (e.g., 11.6664)" class="rounded-xl border border-gray-300 px-3.5 py-2.5 bg-white" />
+            <input id="adm-s-lng" type="number" step="any" required placeholder="Longitude (e.g., 76.6291)" class="rounded-xl border border-gray-300 px-3.5 py-2.5 bg-white" />
+            <input id="adm-s-species" type="text" required placeholder="Key Species (comma separated)" class="rounded-xl border border-gray-300 px-3.5 py-2.5 bg-white" />
+            <input id="adm-s-desc" type="text" required placeholder="Short ecological description" class="sm:col-span-2 rounded-xl border border-gray-300 px-3.5 py-2.5 bg-white" />
+            <button type="submit" class="rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-bold px-4 py-2.5 transition">+ Add Wildlife Sanctuary</button>
+          </form>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-gray-50 text-gray-600 uppercase">
+                <tr>
+                  <th class="py-2.5 px-3">Sanctuary Name (Editable)</th>
+                  <th class="py-2.5 px-3">State</th>
+                  <th class="py-2.5 px-3">Coordinates</th>
+                  <th class="py-2.5 px-3">Health Score</th>
+                  <th class="py-2.5 px-3">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-200">
+                ${AppState.sanctuaries.map(s => `
+                  <tr>
+                    <td class="py-2.5 px-3">
+                      ${AppState.editingSanctuaryId === s.id ? `
+                        <div class="flex items-center gap-2">
+                          <input id="edit-sanctuary-name-${s.id}" type="text" value="${s.name}" class="rounded-lg border border-forest-emerald px-2.5 py-1 text-xs font-bold text-forest-deep w-64" />
+                          <button onclick="adminSaveSanctuaryName('${s.id}')" class="px-2.5 py-1 rounded-lg bg-forest-emerald text-white font-bold">Save</button>
+                          <button onclick="AppState.editingSanctuaryId=null; renderCurrentRoute();" class="text-gray-500">Cancel</button>
+                        </div>
+                      ` : `<span class="font-bold text-forest-deep">${s.name}</span>`}
+                    </td>
+                    <td class="py-2.5 px-3">${s.state}</td>
+                    <td class="py-2.5 px-3 font-mono">${s.lat}, ${s.lng}</td>
+                    <td class="py-2.5 px-3">${s.healthScore}/100</td>
+                    <td class="py-2.5 px-3 space-x-3">
+                      <button onclick="AppState.editingSanctuaryId='${s.id}'; renderCurrentRoute();" class="text-forest-emerald font-bold hover:underline">Rename</button>
+                      <button onclick="adminDeleteSanctuary('${s.id}')" class="text-red-600 font-semibold hover:underline">Remove</button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 3. ACTIVE CUSTOMERS & FEEDBACK / REPORTS -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-5 bg-white p-6 rounded-3xl border border-gray-200 space-y-3 shadow-2xs">
+            <h3 class="font-extrabold text-base text-forest-deep">Active Customers (${activeCustomers.length})</h3>
+            <div class="space-y-2.5 text-xs">
+              ${AppState.users.map(u => `
+                <div class="p-3.5 rounded-2xl bg-forest-offwhite border border-forest-softgrey flex justify-between items-center">
+                  <div>
+                    <strong class="text-forest-deep block">${u.name}</strong>
+                    <span class="text-gray-600">${u.email} • ${u.city}</span>
+                    <span class="block text-[11px] text-forest-emerald font-bold uppercase mt-0.5">View: ${u.persona} (${u.organization})</span>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full bg-forest-light text-forest-deep font-bold text-[10px]">${u.status}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 bg-white p-6 rounded-3xl border border-gray-200 space-y-4 shadow-2xs">
+            <h3 class="font-extrabold text-base text-forest-deep">Customer Feedback & Tourist Field Reports</h3>
+            <div class="space-y-3 text-xs max-h-80 overflow-y-auto scrollbar-thin">
+              ${AppState.contactMessages.map(m => `
+                <div class="p-3.5 rounded-2xl bg-forest-offwhite border border-forest-softgrey">
+                  <div class="flex justify-between items-center mb-1">
+                    <span class="font-bold text-forest-deep">${m.name} — <span class="text-forest-emerald">${m.category}</span></span>
+                    <span class="text-gray-500">${m.date}</span>
+                  </div>
+                  <p class="font-semibold text-gray-800">${m.subject}</p>
+                  <p class="text-gray-600 mt-1">${m.message}</p>
+                </div>
+              `).join('')}
+              ${AppState.sanctuaryReports.map(r => `
+                <div class="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200">
+                  <div class="flex justify-between items-center mb-1">
+                    <span class="font-bold text-amber-950">Tourist Field Report: ${r.sanctuaryName}</span>
+                    <span class="text-amber-800">${r.date}</span>
+                  </div>
+                  <p class="font-semibold text-amber-900">${r.reportType} (by ${r.reporterName})</p>
+                  <p class="text-amber-950/80 mt-1">${r.details}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function handleAdminLogin(e) {
+  e.preventDefault();
+  if (Date.now() < ADMIN_CREDENTIALS.lockedUntil) return;
+
+  const userVal = document.getElementById('admin-username').value.trim();
+  const passVal = document.getElementById('admin-password').value.trim();
+
+  if (userVal.toLowerCase() === ADMIN_CREDENTIALS.email && passVal === ADMIN_CREDENTIALS.pass) {
+    ADMIN_CREDENTIALS.failedAttempts = 0;
+    ADMIN_CREDENTIALS.errorMessage = '';
+    AppState.adminAuthenticated = true;
+    AppState.onboardingDismissed = true;
+    closeModal();
+    renderCurrentRoute();
+    showToast('Administrator session verified.');
+  } else {
+    ADMIN_CREDENTIALS.failedAttempts++;
+    if (ADMIN_CREDENTIALS.failedAttempts >= 5) {
+      ADMIN_CREDENTIALS.lockedUntil = Date.now() + 60000;
+      ADMIN_CREDENTIALS.errorMessage = 'Too many failed attempts. Locked for 60 seconds.';
+    } else {
+      ADMIN_CREDENTIALS.errorMessage = 'Invalid administrator email or password. Please check your credentials and try again.';
+    }
+    renderCurrentRoute();
+  }
+}
+
+function adminMarkBookingDone(bookingId) {
+  const b = AppState.bookings.find(item => item.id === bookingId);
+  if (b) {
+    b.status = 'DONE';
+    showToast(`Booking ${bookingId} marked as DONE!`);
+    renderCurrentRoute();
+  }
+}
+
+function adminSaveSanctuaryName(id) {
+  const input = document.getElementById(`edit-sanctuary-name-${id}`);
+  const s = AppState.sanctuaries.find(item => item.id === id);
+  if (input && s && input.value.trim()) {
+    const oldName = s.name;
+    s.name = input.value.trim();
+    AppState.bookings.forEach(b => { if (b.sanctuaryId === id) b.sanctuaryName = s.name; });
+    AppState.editingSanctuaryId = null;
+    showToast(`Renamed "${oldName}" to "${s.name}" across the platform!`);
+    renderCurrentRoute();
+  }
+}
+
+function adminAddSanctuary(e) {
+  e.preventDefault();
+  const name = document.getElementById('adm-s-name').value.trim();
+  const state = document.getElementById('adm-s-state').value.trim();
+  const category = document.getElementById('adm-s-cat').value.trim();
+  const lat = parseFloat(document.getElementById('adm-s-lat').value);
+  const lng = parseFloat(document.getElementById('adm-s-lng').value);
+  const speciesRaw = document.getElementById('adm-s-species').value.split(',').map(s => s.trim()).filter(Boolean);
+  const description = document.getElementById('adm-s-desc').value.trim();
+
+  AppState.sanctuaries.push({
+    id: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+    name,
+    state,
+    district: state,
+    category,
+    areaSqKm: 720,
+    lat,
+    lng,
+    healthScore: 85,
+    canopyCoverPct: 80,
+    ndviSample: 0.73,
+    disturbanceLevel: 'Low',
+    pollutionIndex: 'Low (AQI 35)',
+    safariFeeINR: 3600,
+    bestSeason: 'October – May',
+    nearestCity: state,
+    image: 'https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=900&q=80',
+    description,
+    endangeredSpecies: speciesRaw.length ? speciesRaw : ['Royal Bengal Tiger', 'Asian Elephant'],
+    biodiversitySummary: 'Protected forest ecosystem added via VanaDarpan Admin Console.',
+    routeTip: 'Verify entry gate timings with the State Forest Department prior to travel.'
+  });
+
+  e.target.reset();
+  showToast(`"${name}" added to public Sanctuary Finder & Maps!`);
+  renderCurrentRoute();
+}
+
+function adminDeleteSanctuary(id) {
+  AppState.sanctuaries = AppState.sanctuaries.filter(s => s.id !== id);
+  showToast('Sanctuary record removed.');
+  renderCurrentRoute();
+}
+
+// ============================================================================
+// 16. VANABOT ASSISTANT & LEGAL MODALS
+// ============================================================================
+function toggleVanaBot() {
+  document.getElementById('vanabot-drawer').classList.toggle('hidden');
+}
+
+function sendVanaBotPrompt(text) {
+  document.getElementById('vanabot-input').value = text;
+  handleVanaBotSubmit(new Event('submit'));
+}
+
+function handleVanaBotSubmit(e) {
+  e.preventDefault();
+  const input = document.getElementById('vanabot-input');
+  const q = input.value.trim();
+  if (!q) return;
+
+  const box = document.getElementById('vanabot-messages');
+  box.innerHTML += `<div class="bg-forest-deep text-white p-3 rounded-xl rounded-tr-none ml-8 text-xs">${q}</div>`;
+  input.value = '';
+
+  const reply = generateVanaBotReply(q);
+  setTimeout(() => {
+    box.innerHTML += `<div class="bg-white p-3 rounded-xl rounded-tl-none border border-forest-softgrey mr-6 text-xs leading-relaxed text-forest-darktext">${reply}</div>`;
+    box.scrollTop = box.scrollHeight;
+  }, 220);
+}
+
+function generateVanaBotReply(q) {
+  const lower = q.toLowerCase();
+  if (lower.includes('tiger')) return 'India hosts over 70% of the world’s wild tigers. Explore <strong>Jim Corbett (Uttarakhand)</strong>, <strong>Kanha (Madhya Pradesh)</strong>, and the mangrove <strong>Sundarbans (West Bengal)</strong>.';
+  if (lower.includes('ndvi') || lower.includes('health')) return '<strong>NDVI (Normalized Difference Vegetation Index)</strong> measures canopy greenness using red and near-infrared light reflectance. Values between <code>0.65</code> and <code>0.85</code> typically indicate dense, healthy forest cover.';
+  if (lower.includes('safari') || lower.includes('guideline') || lower.includes('eco')) return 'Stay on designated tracks, avoid single-use plastics, maintain 30m+ distance from wildlife, and use the <strong>Eco-Tourism</strong> tab to plan your visit.';
+  if (lower.includes('rhino') || lower.includes('kaziranga')) return '<strong>Kaziranga National Park (Assam)</strong> protects the world’s largest population of the Indian One-Horned Rhinoceros across Brahmaputra floodplain grasslands.';
+  return 'I can help you explore India’s sanctuaries, explain NDVI forest health metrics, or guide you to Tourist, Conserver, and Student workspaces.';
+}
+
+function showLegalModal(type) {
+  const modal = document.getElementById('modal-content');
+  document.getElementById('modal-backdrop').classList.remove('hidden');
+  modal.innerHTML = `
+    <div class="p-6 space-y-3 text-xs text-gray-700">
+      <div class="flex justify-between items-center">
+        <h3 class="text-lg font-extrabold text-forest-deep">${type === 'privacy' ? 'Privacy Policy' : 'Terms & Conditions'}</h3>
+        <button onclick="closeModal()" class="text-2xl text-gray-400">&times;</button>
+      </div>
+      <p class="leading-relaxed">VanaDarpan by Green Byte Labs respects user privacy. Simulated demo payments never collect real banking or card credentials. Sample ecological metrics are labeled transparently until live backend services are attached.</p>
+    </div>
+  `;
+}
+
+// ============================================================================
+// 17. BOOTSTRAP
+// ============================================================================
+window.addEventListener('DOMContentLoaded', () => {
+  const initialHash = window.location.hash.replace('#', '');
+  if (initialHash) AppState.currentRoute = initialHash;
+  updateChromeVisibility();
+  updateActiveNav();
+  renderCurrentRoute();
+
+  // Trigger startup pop-up asking whether visitor is Tourist, Conserver, or Student
+  if (!AppState.currentUser && !AppState.adminAuthenticated && AppState.currentRoute !== 'admin' && !AppState.onboardingDismissed) {
+    setTimeout(() => {
+      openAuthModal('signup', true);
+    }, 300);
+  }
+});
+</script>
+</body>
+</html>
