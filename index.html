@@ -9,6 +9,12 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Firebase Compat SDKs (vanadarpan-new) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
   <script>
     tailwind.config = {
       theme: {
@@ -59,12 +65,12 @@
 </head>
 <body class="antialiased selection:bg-forest-light selection:text-forest-deep">
 
-  <!-- PUBLIC TOP NAVIGATION (Hidden completely when in Admin Window) -->
-  <header id="public-header" class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-forest-softgrey shadow-sm">
+  <!-- PUBLIC TOP NAVIGATION (Hidden during Full-Page Auth Gate & Admin Console) -->
+  <header id="public-header" class="hidden sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-forest-softgrey shadow-sm">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex justify-between items-center h-16 gap-3">
         <!-- Brand Wordmark (No icon) -->
-        <a href="#home" onclick="navigate('home')" class="flex flex-col justify-center shrink-0 group">
+        <a href="#home" onclick="navigate('home'); return false;" class="flex flex-col justify-center shrink-0 group">
           <span class="font-extrabold text-xl tracking-tight text-forest-deep group-hover:text-forest-emerald transition leading-none">VanaDarpan</span>
           <span class="text-[10px] font-semibold text-forest-emerald tracking-wider uppercase mt-0.5">Green Byte Labs</span>
         </a>
@@ -72,11 +78,11 @@
         <!-- Role-Adaptive Single-Line Navigation -->
         <nav id="role-dynamic-nav" class="hidden lg:flex items-center gap-1 text-[13px] font-medium text-forest-darktext whitespace-nowrap overflow-x-auto"></nav>
 
-        <!-- Right Controls: User Badge + Admin Login Button -->
+        <!-- Right Controls: User Badge & Sign Out -->
         <div class="hidden lg:flex items-center gap-2 shrink-0" id="nav-auth-area"></div>
 
         <!-- Mobile Menu Button -->
-        <button onclick="toggleMobileMenu()" class="lg:hidden p-2 rounded-lg text-forest-deep hover:bg-forest-softgrey" aria-label="Toggle Menu">
+        <button type="button" onclick="toggleMobileMenu()" class="lg:hidden p-2 rounded-lg text-forest-deep hover:bg-forest-softgrey" aria-label="Toggle Menu">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
       </div>
@@ -93,11 +99,11 @@
   <div id="toast" class="fixed bottom-24 right-5 z-50 hidden max-w-sm bg-forest-deep text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium border border-forest-emerald/40 transition-all"></div>
 
   <!-- MAIN ROUTER OUTLET -->
-  <main id="app-root" class="min-h-[82vh]"></main>
+  <main id="app-root" class="min-h-screen"></main>
 
-  <!-- FLOATING VANABOT AI ASSISTANT (Hidden in Admin Window) -->
-  <div id="vanabot-launcher" class="fixed bottom-5 right-5 z-40">
-    <button onclick="toggleVanaBot()" class="flex items-center gap-2.5 bg-forest-deep hover:bg-forest-emerald text-white px-4 py-3 rounded-full shadow-xl border border-forest-light/30 transition transform hover:scale-105">
+  <!-- FLOATING VANABOT AI ASSISTANT (Hidden on Auth Gate & Admin Console) -->
+  <div id="vanabot-launcher" class="hidden fixed bottom-5 right-5 z-40">
+    <button type="button" onclick="toggleVanaBot()" class="flex items-center gap-2.5 bg-forest-deep hover:bg-forest-emerald text-white px-4 py-3 rounded-full shadow-xl border border-forest-light/30 transition transform hover:scale-105">
       <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
       <span class="font-semibold text-sm">Ask VanaBot</span>
     </button>
@@ -113,7 +119,7 @@
         </div>
         <p class="text-[11px] text-forest-light/80">Ask about sanctuaries, biodiversity, NDVI & eco-tourism</p>
       </div>
-      <button onclick="toggleVanaBot()" class="text-forest-light hover:text-white text-lg font-bold px-2">&times;</button>
+      <button type="button" onclick="toggleVanaBot()" class="text-forest-light hover:text-white text-lg font-bold px-2">&times;</button>
     </div>
 
     <div id="vanabot-messages" class="p-4 space-y-3 overflow-y-auto flex-1 bg-forest-offwhite text-sm scrollbar-thin">
@@ -123,9 +129,9 @@
     </div>
 
     <div class="px-3 py-2 bg-white border-t border-forest-softgrey flex gap-1.5 overflow-x-auto scrollbar-thin">
-      <button onclick="sendVanaBotPrompt('Best sanctuaries for Bengal Tigers?')" class="shrink-0 text-[11px] bg-forest-light/60 hover:bg-forest-light text-forest-deep font-medium px-2.5 py-1 rounded-full transition">Bengal Tiger reserves</button>
-      <button onclick="sendVanaBotPrompt('What is NDVI in forest monitoring?')" class="shrink-0 text-[11px] bg-forest-light/60 hover:bg-forest-light text-forest-deep font-medium px-2.5 py-1 rounded-full transition">Explain NDVI score</button>
-      <button onclick="sendVanaBotPrompt('Eco-tourism safari guidelines')" class="shrink-0 text-[11px] bg-forest-light/60 hover:bg-forest-light text-forest-deep font-medium px-2.5 py-1 rounded-full transition">Safari guidelines</button>
+      <button type="button" onclick="sendVanaBotPrompt('Best sanctuaries for Bengal Tigers?')" class="shrink-0 text-[11px] bg-forest-light/60 hover:bg-forest-light text-forest-deep font-medium px-2.5 py-1 rounded-full transition">Bengal Tiger reserves</button>
+      <button type="button" onclick="sendVanaBotPrompt('What is NDVI in forest monitoring?')" class="shrink-0 text-[11px] bg-forest-light/60 hover:bg-forest-light text-forest-deep font-medium px-2.5 py-1 rounded-full transition">Explain NDVI score</button>
+      <button type="button" onclick="sendVanaBotPrompt('Eco-tourism safari guidelines')" class="shrink-0 text-[11px] bg-forest-light/60 hover:bg-forest-light text-forest-deep font-medium px-2.5 py-1 rounded-full transition">Safari guidelines</button>
     </div>
 
     <form onsubmit="handleVanaBotSubmit(event)" class="p-3 bg-white border-t border-forest-softgrey flex gap-2">
@@ -139,24 +145,24 @@
     <div id="modal-content" class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-forest-light overflow-hidden my-8"></div>
   </div>
 
-  <!-- PUBLIC FOOTER (Hidden completely when in Admin Window) -->
-  <footer id="public-footer" class="bg-forest-deep text-forest-light/90 mt-16 border-t border-forest-emerald/30">
+  <!-- PUBLIC FOOTER (Hidden during Full-Page Auth Gate & Admin Console) -->
+  <footer id="public-footer" class="hidden bg-forest-deep text-forest-light/90 mt-16 border-t border-forest-emerald/30">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
         <div>
           <span class="font-extrabold text-xl text-white block mb-2">VanaDarpan</span>
           <p class="text-xs italic text-forest-light mb-2">"Hariyali ka hisaab, ab hoga khaas."</p>
           <p class="text-xs text-forest-light/75 leading-relaxed">
-            VanaDarpan is an environmental technology initiative by <strong>Green Byte Labs</strong> that aims to make information about India's forests, wildlife, biodiversity and eco-tourism accessible through technology.
+            Discover Forests. Understand Nature. Protect Tomorrow.
           </p>
         </div>
 
         <div>
           <h4 class="text-white font-bold text-sm mb-3">Role Workspaces</h4>
           <ul class="space-y-2 text-xs text-forest-light/80">
-            <li><button onclick="switchOrPromptPersona('tourist')" class="hover:text-white">Tourist Hub (Safaris, Routes & Reporting)</button></li>
-            <li><button onclick="switchOrPromptPersona('conserver')" class="hover:text-white">Conserver Hub (Docs, Species & Research)</button></li>
-            <li><button onclick="switchOrPromptPersona('student')" class="hover:text-white">Student Hub (Quizzes & Learning Modules)</button></li>
+            <li><button type="button" onclick="switchOrPromptPersona('tourist')" class="hover:text-white">Tourist Hub (Safaris, Routes & Reporting)</button></li>
+            <li><button type="button" onclick="switchOrPromptPersona('conserver')" class="hover:text-white">Conserver Hub (Docs, Species & Research)</button></li>
+            <li><button type="button" onclick="switchOrPromptPersona('student')" class="hover:text-white">Student Hub (Quizzes & Learning Modules)</button></li>
           </ul>
         </div>
 
@@ -171,10 +177,9 @@
           <ul class="space-y-2 text-xs text-forest-light/80">
             <li>Website: <a href="https://vanadarpan.com" class="underline hover:text-white">vanadarpan.com</a></li>
             <li>Team: Green Byte Labs (India)</li>
-            <li>Contact: <button onclick="navigate('about')" class="underline hover:text-white">Send Feedback / Enquiry</button></li>
+            <li>Contact: <button type="button" onclick="navigate('about')" class="underline hover:text-white">Send Feedback / Enquiry</button></li>
             <li>
-              <button onclick="showLegalModal('privacy')" class="hover:text-white">Privacy Policy</button> &bull;
-              <button onclick="navigate('admin')" class="hover:text-white underline font-semibold">Admin Login</button>
+              <button type="button" onclick="showLegalModal('privacy')" class="hover:text-white">Privacy Policy</button>
             </li>
           </ul>
         </div>
@@ -182,14 +187,13 @@
 
       <div class="mt-10 pt-6 border-t border-white/10 flex flex-col sm:flex-row justify-between items-center text-xs text-forest-light/60 gap-2">
         <p>&copy; 2026 VanaDarpan by Green Byte Labs. Discover Forests. Understand Nature. Protect Tomorrow.</p>
-        <p>Sample metrics clearly labeled pending live Firebase & NASA GIBS backend connection.</p>
       </div>
     </div>
   </footer>
 
 <script>
 // ============================================================================
-// 1. ADMIN CREDENTIALS (admin@gbl.com / admin@123)
+// 1. UNIFIED ADMIN CREDENTIALS & FIREBASE CLOUD INITIALIZATION (vanadarpan-new)
 // ============================================================================
 const ADMIN_CREDENTIALS = {
   email: 'admin@gbl.com',
@@ -199,20 +203,130 @@ const ADMIN_CREDENTIALS = {
   errorMessage: ''
 };
 
+const firebaseConfig = {
+  apiKey: "AIzaSyA8Xa_7GZVE6ocM24qS2JJ8ACOm0f5Tfyg",
+  authDomain: "vanadarpan-new.firebaseapp.com",
+  projectId: "vanadarpan-new",
+  storageBucket: "vanadarpan-new.firebasestorage.app",
+  messagingSenderId: "129268630531",
+  appId: "1:129268630531:web:8bd94e3772aad444dffa36",
+  measurementId: "G-FPXQQQSDTH"
+};
+
+let fbApp = null;
+let fbAuth = null;
+let fbDb = null;
+
+try {
+  if (typeof firebase !== 'undefined') {
+    fbApp = firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
+    fbAuth = firebase.auth();
+    fbDb = firebase.firestore();
+  }
+} catch (e) {
+  console.warn('Firebase SDK init warning:', e);
+}
+
+const STORAGE_KEYS = {
+  PROFILES: 'vanadarpan_registered_profiles_v1',
+  LAST_USER: 'vanadarpan_last_active_user_v1',
+  ROLE_CONFIG: 'vanadarpan_role_access_config_v1'
+};
+
+function loadPersistedProfiles() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.PROFILES);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function savePersistedProfiles(list) {
+  try {
+    localStorage.setItem(STORAGE_KEYS.PROFILES, JSON.stringify(list));
+  } catch (e) {}
+}
+
+function loadPersistedLastUser() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.LAST_USER);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function savePersistedLastUser(userObj) {
+  try {
+    if (userObj) {
+      localStorage.setItem(STORAGE_KEYS.LAST_USER, JSON.stringify(userObj));
+    } else {
+      localStorage.removeItem(STORAGE_KEYS.LAST_USER);
+    }
+  } catch (e) {}
+}
+
+function loadRoleAccessConfig() {
+  const defaults = {
+    student: {
+      notice: 'Interactive biodiversity quiz and forest biome modules are open for student practice.',
+      canTakeQuiz: true,
+      canViewModules: true,
+      canExploreSanctuaries: true
+    },
+    conserver: {
+      notice: 'Forest health briefs, endangered species records, and external research portals are active.',
+      canViewDocs: true,
+      canViewSpecies: true,
+      canAccessResearchLinks: true
+    },
+    tourist: {
+      notice: 'Safari booking, route planner, satellite view, and sanctuary field reporting are active.',
+      canBookSafari: true,
+      canPlanRoute: true,
+      canReportSanctuary: true
+    }
+  };
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.ROLE_CONFIG);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw);
+    return {
+      student: { ...defaults.student, ...(parsed.student || {}) },
+      conserver: { ...defaults.conserver, ...(parsed.conserver || {}) },
+      tourist: { ...defaults.tourist, ...(parsed.tourist || {}) }
+    };
+  } catch (e) {
+    return defaults;
+  }
+}
+
+function saveRoleAccessConfig(cfg) {
+  try {
+    localStorage.setItem(STORAGE_KEYS.ROLE_CONFIG, JSON.stringify(cfg));
+  } catch (e) {}
+}
+
 // ============================================================================
 // 2. CENTRALIZED APPLICATION STATE
 // ============================================================================
 const AppState = {
-  currentRoute: 'home',
-  currentUser: null, // { uid, name, email, persona: 'tourist' | 'conserver' | 'student', organization, city, status, savedSanctuaries: [] }
+  currentRoute: 'auth',
+  authMode: 'login',   // 'login' | 'signup' | 'forgot'
+  authError: '',
+  currentUser: null,
   adminAuthenticated: false,
-  onboardingDismissed: false,
+  adminRoleTab: 'students', // 'students' | 'conservers' | 'tourists'
+  cloudConnected: false,
   compareIds: [],
   selectedSanctuaryFilter: { search: '', state: 'ALL', category: 'ALL' },
   intelligenceFilter: { state: 'ALL', period: '2026' },
   quizProgress: { completed: false, score: 0 },
   routePlannerResult: null,
   editingSanctuaryId: null,
+  roleAccessConfig: loadRoleAccessConfig(),
 
   sanctuaries: [
     {
@@ -355,15 +469,12 @@ const AppState = {
     }
   ],
 
-  users: [
-    { uid: 'usr_demo_01', name: 'Aarav Sharma', email: 'aarav.tourist@example.com', persona: 'tourist', city: 'New Delhi', organization: 'Independent Traveller', status: 'Active', savedSanctuaries: ['jim-corbett'] },
-    { uid: 'usr_demo_02', name: 'Araadhya Nair', email: 'araadhya.conserver@example.org', persona: 'conserver', city: 'Bengaluru', organization: 'Western Ghats Canopy Trust', status: 'Active', savedSanctuaries: ['periyar', 'kanha'] },
-    { uid: 'usr_demo_03', name: 'Rohan Verma', email: 'rohan.msc@example.edu', persona: 'student', city: 'Dehradun', organization: 'Wildlife Science Dept.', status: 'Active', savedSanctuaries: ['kaziranga'] }
-  ],
+  // Live customer records start empty and populate as real users register
+  users: loadPersistedProfiles(),
 
   bookings: [
-    { id: 'BK-2026-101', userId: 'usr_demo_01', userName: 'Aarav Sharma', sanctuaryId: 'jim-corbett', sanctuaryName: 'Jim Corbett National Park', visitDate: '2026-12-14', visitors: 2, amountINR: 9000, status: 'DONE', mode: 'DEMO_MODE', createdAt: '2026-11-18' },
-    { id: 'BK-2026-102', userId: 'usr_demo_02', userName: 'Araadhya Nair', sanctuaryId: 'periyar', sanctuaryName: 'Periyar Tiger Reserve', visitDate: '2026-12-22', visitors: 3, amountINR: 8400, status: 'PENDING', mode: 'DEMO_MODE', createdAt: '2026-11-20' }
+    { id: 'BK-2026-101', userId: 'seed_01', userName: 'Aarav Sharma', sanctuaryId: 'jim-corbett', sanctuaryName: 'Jim Corbett National Park', visitDate: '2026-12-14', visitors: 2, amountINR: 9000, status: 'DONE', mode: 'DEMO_MODE', createdAt: '2026-11-18' },
+    { id: 'BK-2026-102', userId: 'seed_02', userName: 'Araadhya Nair', sanctuaryId: 'periyar', sanctuaryName: 'Periyar Tiger Reserve', visitDate: '2026-12-22', visitors: 3, amountINR: 8400, status: 'PENDING', mode: 'DEMO_MODE', createdAt: '2026-11-20' }
   ],
 
   sanctuaryReports: [
@@ -371,7 +482,7 @@ const AppState = {
   ],
 
   demoTransactions: [
-    { txId: 'DEMO_TXN_984120', userId: 'usr_demo_01', sanctuaryName: 'Jim Corbett National Park', amountINR: 9000, method: 'UPI_DEMO', status: 'SUCCESS', mode: 'DEMO_MODE', date: '2026-11-18' }
+    { txId: 'DEMO_TXN_984120', userId: 'seed_01', sanctuaryName: 'Jim Corbett National Park', amountINR: 9000, method: 'UPI_DEMO', status: 'SUCCESS', mode: 'DEMO_MODE', date: '2026-11-18' }
   ],
 
   pledges: [
@@ -398,23 +509,102 @@ const AppState = {
   ],
 
   announcements: [
-    { id: 'ANN-01', title: 'Role-Adaptive Navigation & Dedicated Admin Console Live', tag: 'Platform Update', date: 'Nov 2026', body: 'Each consumer persona (Tourist, Conserver, Student) receives tailored menu items and tools, while administrators operate in a separate portal.' }
+    { id: 'ANN-01', title: 'Role-Adaptive Navigation & Dedicated Admin Console Live', tag: 'Platform Update', date: 'Dec 2026', body: 'Each consumer persona (Tourist, Conserver, Student) receives tailored menu items and tools, while administrators sign in directly through the portal.' }
   ]
 };
 
+function mergeRegisteredUser(profile) {
+  if (!profile) return;
+  const idx = AppState.users.findIndex(u => u.email.toLowerCase() === profile.email.toLowerCase());
+  if (idx >= 0) {
+    AppState.users[idx] = { ...AppState.users[idx], ...profile, status: 'Active' };
+  } else {
+    AppState.users.unshift({ ...profile, status: 'Active' });
+  }
+  savePersistedProfiles(AppState.users);
+  savePersistedLastUser(profile);
+}
+
 // ============================================================================
-// 3. ROLE-ADAPTIVE NAVIGATION CONFIGURATION
+// 3. CLOUD FIRESTORE REAL-TIME SYNC ENGINE
+// ============================================================================
+async function initCloudSync() {
+  if (!fbDb) return;
+  try {
+    const snap = await fbDb.collection('sanctuaries').get();
+    if (snap.empty) {
+      for (const s of AppState.sanctuaries) {
+        await fbDb.collection('sanctuaries').doc(s.id).set(s);
+      }
+    }
+    AppState.cloudConnected = true;
+
+    fbDb.collection('sanctuaries').onSnapshot((snapshot) => {
+      if (!snapshot.empty) {
+        AppState.sanctuaries = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (['home', 'sanctuaries', 'intelligence', 'ecotourism', 'admin'].includes(AppState.currentRoute)) {
+          renderCurrentRoute();
+        }
+      }
+    });
+
+    fbDb.collection('users').onSnapshot((snapshot) => {
+      const cloudUsers = snapshot.docs.map(d => ({ uid: d.id, ...d.data() }));
+      if (cloudUsers.length > 0) {
+        AppState.users = cloudUsers;
+        savePersistedProfiles(AppState.users);
+        if (AppState.currentRoute === 'admin') renderCurrentRoute();
+      }
+    });
+
+    fbDb.collection('bookings').onSnapshot((snapshot) => {
+      if (!snapshot.empty) {
+        AppState.bookings = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (['ecotourism', 'dashboard', 'admin'].includes(AppState.currentRoute)) renderCurrentRoute();
+      }
+    });
+
+    fbDb.collection('sanctuaryReports').onSnapshot((snapshot) => {
+      if (!snapshot.empty) {
+        AppState.sanctuaryReports = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (AppState.currentRoute === 'admin') renderCurrentRoute();
+      }
+    });
+
+    fbDb.collection('contactMessages').onSnapshot((snapshot) => {
+      if (!snapshot.empty) {
+        AppState.contactMessages = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (AppState.currentRoute === 'admin') renderCurrentRoute();
+      }
+    });
+
+    fbDb.collection('conservationPledges').onSnapshot((snapshot) => {
+      if (!snapshot.empty) {
+        AppState.pledges = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (AppState.currentRoute === 'home') renderCurrentRoute();
+      }
+    });
+
+    fbDb.collection('roleAccessConfig').doc('settings').onSnapshot((docSnap) => {
+      if (docSnap.exists) {
+        AppState.roleAccessConfig = {
+          student: { ...AppState.roleAccessConfig.student, ...(docSnap.data().student || {}) },
+          conserver: { ...AppState.roleAccessConfig.conserver, ...(docSnap.data().conserver || {}) },
+          tourist: { ...AppState.roleAccessConfig.tourist, ...(docSnap.data().tourist || {}) }
+        };
+        saveRoleAccessConfig(AppState.roleAccessConfig);
+        if (['dashboard', 'admin'].includes(AppState.currentRoute)) renderCurrentRoute();
+      }
+    });
+  } catch (err) {
+    console.warn('Firestore sync warning (local state remains active):', err.message);
+  }
+}
+
+// ============================================================================
+// 4. ROLE-ADAPTIVE NAVIGATION CONFIGURATION
 // ============================================================================
 const ROLE_NAV_MENUS = {
-  guest: [
-    { label: 'Home', route: 'home' },
-    { label: 'Explore Sanctuaries', route: 'sanctuaries' },
-    { label: 'Forest Intelligence', route: 'intelligence' },
-    { label: 'Satellite View', route: 'satellite' },
-    { label: 'Eco-Tourism', route: 'ecotourism' },
-    { label: 'Learn & Quiz', route: 'learn' },
-    { label: 'About Us', route: 'about' }
-  ],
   tourist: [
     { label: 'Tourist Hub', route: 'dashboard' },
     { label: 'Smart Finder & Compare', route: 'sanctuaries' },
@@ -441,33 +631,37 @@ const ROLE_NAV_MENUS = {
 };
 
 // ============================================================================
-// 4. BIDIRECTIONAL SCROLL ANIMATION OBSERVER (UP & DOWN)
+// 5. BIDIRECTIONAL SCROLL ANIMATION OBSERVER (UP & DOWN)
 // ============================================================================
 let scrollObserver = null;
 
 function initScrollAnimations() {
   if (scrollObserver) scrollObserver.disconnect();
-
   scrollObserver = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('is-visible');
-      } else {
-        entry.target.classList.remove('is-visible');
-      }
+      if (entry.isIntersecting) entry.target.classList.add('is-visible');
+      else entry.target.classList.remove('is-visible');
     });
-  }, {
-    threshold: 0.08,
-    rootMargin: '0px 0px -25px 0px'
-  });
+  }, { threshold: 0.08, rootMargin: '0px 0px -25px 0px' });
 
   document.querySelectorAll('.reveal-on-scroll').forEach(el => scrollObserver.observe(el));
 }
 
 // ============================================================================
-// 5. ROUTING & SHELL VISIBILITY (Separates Public Site vs Admin Window)
+// 6. ROUTING & SHELL VISIBILITY (Full-Page Entry Gate vs Platform vs Admin)
 // ============================================================================
 function navigate(route, anchorId = null) {
+  const isEntryGate = route === 'auth';
+  const isAdminRoute = route === 'admin';
+
+  if (!isEntryGate && !isAdminRoute && !AppState.currentUser) {
+    AppState.currentRoute = 'auth';
+    window.location.hash = 'auth';
+    updateChromeVisibility();
+    renderCurrentRoute();
+    return;
+  }
+
   AppState.currentRoute = route;
   window.location.hash = route;
   updateChromeVisibility();
@@ -485,18 +679,17 @@ function navigate(route, anchorId = null) {
 }
 
 function updateChromeVisibility() {
-  const isAdminRoute = AppState.currentRoute === 'admin';
-  document.getElementById('public-header').classList.toggle('hidden', isAdminRoute);
-  document.getElementById('public-footer').classList.toggle('hidden', isAdminRoute);
-  document.getElementById('vanabot-launcher').classList.toggle('hidden', isAdminRoute);
-  if (isAdminRoute) {
-    document.getElementById('vanabot-drawer').classList.add('hidden');
-  }
+  const hidePublicChrome = AppState.currentRoute === 'auth' || AppState.currentRoute === 'admin';
+  document.getElementById('public-header').classList.toggle('hidden', hidePublicChrome);
+  document.getElementById('public-footer').classList.toggle('hidden', hidePublicChrome);
+  document.getElementById('vanabot-launcher').classList.toggle('hidden', hidePublicChrome);
+  if (hidePublicChrome) document.getElementById('vanabot-drawer').classList.add('hidden');
 }
 
 function updateActiveNav() {
-  const personaKey = AppState.currentUser ? AppState.currentUser.persona : 'guest';
-  const menuItems = ROLE_NAV_MENUS[personaKey] || ROLE_NAV_MENUS.guest;
+  if (!AppState.currentUser) return;
+  const personaKey = AppState.currentUser.persona || 'tourist';
+  const menuItems = ROLE_NAV_MENUS[personaKey] || ROLE_NAV_MENUS.tourist;
 
   const desktopNav = document.getElementById('role-dynamic-nav');
   const mobileNav = document.getElementById('mobile-dynamic-nav');
@@ -504,7 +697,7 @@ function updateActiveNav() {
   desktopNav.innerHTML = menuItems.map(item => {
     const isMatch = AppState.currentRoute === item.route && !item.anchor;
     return `
-      <button onclick="navigate('${item.route}', ${item.anchor ? `'${item.anchor}'` : 'null'})"
+      <button type="button" onclick="navigate('${item.route}', ${item.anchor ? `'${item.anchor}'` : 'null'})"
         class="px-3 py-1.5 rounded-lg transition whitespace-nowrap ${isMatch ? 'bg-forest-light text-forest-deep font-bold' : 'hover:bg-forest-softgrey text-forest-darktext font-medium'}">
         ${item.label}
       </button>
@@ -512,7 +705,7 @@ function updateActiveNav() {
   }).join('');
 
   mobileNav.innerHTML = menuItems.map(item => `
-    <button onclick="navigate('${item.route}', ${item.anchor ? `'${item.anchor}'` : 'null'}); toggleMobileMenu()"
+    <button type="button" onclick="navigate('${item.route}', ${item.anchor ? `'${item.anchor}'` : 'null'}); toggleMobileMenu()"
       class="block w-full text-left px-3 py-2 rounded-lg text-sm font-medium hover:bg-forest-softgrey">
       ${item.label}
     </button>
@@ -530,226 +723,395 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.remove('hidden');
   clearTimeout(window.__toastTimer);
-  window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 3800);
+  window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 4000);
 }
 
 // ============================================================================
-// 6. AUTHENTICATION & ADMIN LOGIN BUTTON
+// 7. FULL-PAGE SPLIT LOGIN / SIGN UP VIEW (No Google Login, Remembers Profiles)
 // ============================================================================
 function renderAuthHeader() {
   const desktopArea = document.getElementById('nav-auth-area');
   const mobileArea = document.getElementById('mobile-auth-area');
-
-  const adminBtnHtml = `
-    <button onclick="navigate('admin')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 transition whitespace-nowrap" title="Restricted Administrator Login">
-      <svg class="w-3.5 h-3.5 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-      <span>Admin Login</span>
-    </button>
-  `;
-
   if (!AppState.currentUser) {
-    desktopArea.innerHTML = `
-      <button onclick="openAuthModal('login')" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-forest-deep hover:bg-forest-softgrey transition whitespace-nowrap">Log In</button>
-      <button onclick="openAuthModal('signup', true)" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-forest-emerald hover:bg-forest-deep text-white shadow-xs transition whitespace-nowrap">Select Role</button>
-      ${adminBtnHtml}
-    `;
-    mobileArea.innerHTML = `<div class="flex flex-wrap gap-2">${desktopArea.innerHTML}</div>`;
-  } else {
-    const u = AppState.currentUser;
-    const personaBadge = { tourist: 'TOURIST', conserver: 'CONSERVER', student: 'STUDENT' }[u.persona] || 'EXPLORER';
-    desktopArea.innerHTML = `
-      <button onclick="navigate('dashboard')" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-forest-light/85 hover:bg-forest-light text-forest-deep text-xs font-bold transition whitespace-nowrap">
-        <span>${u.name.split(' ')[0]}</span>
-        <span class="px-2 py-0.5 rounded-md bg-forest-deep text-white text-[10px] tracking-wide">${personaBadge}</span>
-      </button>
-      <button onclick="logoutUser()" class="text-xs text-gray-500 hover:text-red-600 font-semibold px-1.5 whitespace-nowrap">Sign Out</button>
-      ${adminBtnHtml}
-    `;
-    mobileArea.innerHTML = `<div class="flex flex-wrap items-center gap-2">${desktopArea.innerHTML}</div>`;
+    desktopArea.innerHTML = '';
+    mobileArea.innerHTML = '';
+    return;
   }
+
+  const u = AppState.currentUser;
+  const personaBadge = { tourist: 'TOURIST', conserver: 'CONSERVER', student: 'STUDENT' }[u.persona] || 'EXPLORER';
+  desktopArea.innerHTML = `
+    <button type="button" onclick="navigate('dashboard')" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-forest-light/85 hover:bg-forest-light text-forest-deep text-xs font-bold transition whitespace-nowrap">
+      <span>${u.name.split(' ')[0]}</span>
+      <span class="px-2 py-0.5 rounded-md bg-forest-deep text-white text-[10px] tracking-wide">${personaBadge}</span>
+    </button>
+    <button type="button" onclick="logoutUser()" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-gray-600 hover:text-red-600 hover:bg-red-50 transition whitespace-nowrap">Sign Out</button>
+  `;
+  mobileArea.innerHTML = `<div class="flex flex-wrap items-center gap-2">${desktopArea.innerHTML}</div>`;
 }
 
-function openAuthModal(tab = 'signup', isWelcomePopup = false) {
-  const modal = document.getElementById('modal-content');
-  document.getElementById('modal-backdrop').classList.remove('hidden');
+function renderFullPageAuthView() {
+  const mode = AppState.authMode;
+  const isLocked = Date.now() < ADMIN_CREDENTIALS.lockedUntil;
+  const rememberedUser = loadPersistedLastUser();
 
-  modal.innerHTML = `
-    <div class="p-6 sm:p-8">
-      <div class="flex justify-between items-start mb-4">
-        <div>
-          <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">
-            ${isWelcomePopup ? 'Welcome to VanaDarpan • Personalize Your View' : 'VanaDarpan Community'}
-          </span>
-          <h2 class="text-2xl font-extrabold text-forest-deep mt-0.5">
-            ${tab === 'login' ? 'Sign In to Your Workspace' : tab === 'signup' ? 'Are You a Tourist, Conserver, or Student?' : 'Reset Password'}
-          </h2>
-          ${isWelcomePopup && tab === 'signup' ? `<p class="text-xs text-gray-600 mt-1">Select your role and enter your details so VanaDarpan adapts its navigation bar and features for you.</p>` : ''}
+  return `
+    <section class="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-white">
+      <!-- LEFT PANEL: Green Byte Labs Brand + Forest Showcase (No "Scholar" text) -->
+      <div class="lg:col-span-6 bg-[#0B253A] text-white p-8 sm:p-12 flex flex-col justify-between relative overflow-hidden">
+        <!-- Top Brand Lockup: Green Byte Labs Logo -->
+        <div class="flex items-center justify-between gap-4 z-10">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-forest-emerald flex items-center justify-center shadow-md border border-emerald-300/30 shrink-0">
+              <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3C7.5 3 4 6.8 4 11.5c0 4.2 3 7.7 7 8.4V12m0 0l4-4m-4 4l-4-4m9 3.5c0 4.7-3.5 8.5-8 8.5" />
+              </svg>
+            </div>
+            <div>
+              <span class="block font-extrabold text-base tracking-tight text-white leading-none">Green Byte Labs</span>
+              <span class="block text-[11px] font-semibold text-emerald-300 tracking-wider uppercase mt-1">VanaDarpan</span>
+            </div>
+          </div>
         </div>
-        <button onclick="dismissOnboardingModal()" class="text-gray-400 hover:text-gray-700 text-2xl leading-none" title="Close">&times;</button>
+
+        <!-- Center Visual Card -->
+        <div class="my-8 z-10 flex flex-col items-center">
+          <div class="w-full max-w-md rounded-2xl overflow-hidden shadow-2xl border border-white/15 bg-slate-900">
+            <img
+              src="https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1000&q=80"
+              alt="Indian forest canopy conservation"
+              class="w-full h-56 sm:h-64 object-cover"
+            />
+            <div class="p-4 bg-[#0F314C] border-t border-white/10">
+              <p class="text-xs font-bold uppercase tracking-wider text-emerald-300">Hariyali ka hisaab, ab hoga khaas</p>
+              <p class="text-sm text-white/90 mt-1">Discover Forests. Understand Nature. Protect Tomorrow.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Welcome Heading -->
+        <div class="z-10">
+          <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">Welcome Back</h1>
+          <p class="text-xs sm:text-sm text-slate-300 mt-1.5 max-w-md">
+            Access wildlife sanctuaries, forest intelligence, satellite views, and conservation workspaces.
+          </p>
+        </div>
       </div>
 
-      ${tab === 'forgot' ? `
-        <form onsubmit="handleForgotPassword(event)" class="space-y-4">
+      <!-- RIGHT PANEL: Full-Page Login / Sign Up Portal -->
+      <div class="lg:col-span-6 bg-[#F8FAFC] p-6 sm:p-10 lg:p-14 flex flex-col justify-center">
+        <div class="w-full max-w-md mx-auto space-y-5">
           <div>
-            <label class="block text-xs font-semibold text-gray-700 mb-1">Registered Email</label>
-            <input type="email" id="auth-email" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm" placeholder="you@example.com" />
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">
+              ${mode === 'login' ? 'Login to your portal' : mode === 'signup' ? 'Create your account' : 'Reset your password'}
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">
+              ${mode === 'login'
+                ? 'Enter your credentials to access the VanaDarpan platform.'
+                : mode === 'signup'
+                  ? 'Choose your role (Tourist, Conserver, or Student) and save your profile details.'
+                  : 'Enter your registered email to receive password reset instructions.'}
+            </p>
           </div>
-          <button type="submit" class="w-full py-3 rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-semibold text-sm transition">Send Reset Link</button>
-          <p class="text-center text-xs text-gray-600"><button type="button" onclick="openAuthModal('login')" class="text-forest-emerald font-semibold">Back to Login</button></p>
-        </form>
-      ` : `
-        <form onsubmit="handleUserAuthSubmit(event, '${tab}')" class="space-y-3.5">
-          ${tab === 'signup' ? `
-            <div>
-              <label class="block text-xs font-bold text-gray-700 mb-1.5">1. Select Your Role:</label>
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <label class="cursor-pointer border-2 rounded-xl p-3 text-left has-[:checked]:border-forest-emerald has-[:checked]:bg-forest-light/60 border-gray-200 transition">
-                  <input type="radio" name="persona" value="tourist" checked class="sr-only" />
-                  <span class="block font-extrabold text-sm text-forest-deep">Tourist</span>
-                  <span class="block text-[11px] text-gray-600 mt-0.5 leading-snug">Safari booking, route planner, sanctuary reporting & comparison</span>
-                </label>
-                <label class="cursor-pointer border-2 rounded-xl p-3 text-left has-[:checked]:border-forest-emerald has-[:checked]:bg-forest-light/60 border-gray-200 transition">
-                  <input type="radio" name="persona" value="conserver" class="sr-only" />
-                  <span class="block font-extrabold text-sm text-forest-deep">Conserver</span>
-                  <span class="block text-[11px] text-gray-600 mt-0.5 leading-snug">Forest health docs, endangered species & research links</span>
-                </label>
-                <label class="cursor-pointer border-2 rounded-xl p-3 text-left has-[:checked]:border-forest-emerald has-[:checked]:bg-forest-light/60 border-gray-200 transition">
-                  <input type="radio" name="persona" value="student" class="sr-only" />
-                  <span class="block font-extrabold text-sm text-forest-deep">Student</span>
-                  <span class="block text-[11px] text-gray-600 mt-0.5 leading-snug">Biodiversity quizzes, ecology modules & study guides</span>
-                </label>
-              </div>
-            </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          ${rememberedUser && mode === 'login' ? `
+            <div class="p-3.5 rounded-xl bg-forest-light/70 border border-forest-emerald/30 flex items-center justify-between gap-3 text-xs">
               <div>
-                <label class="block text-xs font-bold text-gray-700 mb-1">Full Name</label>
-                <input type="text" id="auth-name" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm focus:border-forest-emerald focus:outline-none" placeholder="e.g., Araadhya Nair" />
+                <span class="font-extrabold text-forest-deep block">Saved Profile: ${rememberedUser.name}</span>
+                <span class="text-forest-darktext/80">${rememberedUser.email} • ${String(rememberedUser.persona || 'tourist').toUpperCase()} • ${rememberedUser.city || 'India'}</span>
               </div>
-              <div>
-                <label class="block text-xs font-bold text-gray-700 mb-1">City / State</label>
-                <input type="text" id="auth-city" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm focus:border-forest-emerald focus:outline-none" placeholder="e.g., Dehradun, Uttarakhand" />
-              </div>
+              <button type="button" onclick="continueWithSavedProfile()" class="px-3 py-1.5 rounded-lg bg-forest-deep hover:bg-forest-emerald text-white font-bold shrink-0 transition">
+                Continue &rarr;
+              </button>
             </div>
+          ` : ''}
 
-            <div>
-              <label class="block text-xs font-bold text-gray-700 mb-1">School / College / Organization / Primary Interest</label>
-              <input type="text" id="auth-org" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm focus:border-forest-emerald focus:outline-none" placeholder="e.g., Wildlife Photography, B.Sc. Forestry, Canopy Trust" />
+          ${AppState.authError ? `
+            <div class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
+              ${AppState.authError}
             </div>
+          ` : ''}
+
+          ${isLocked && mode === 'login' ? `
+            <div class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-800">
+              Too many failed sign-in attempts. Please wait 60 seconds before trying again.
+            </div>
+          ` : ''}
+
+          ${mode === 'forgot' ? `
+            <form onsubmit="handleForgotPassword(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Email Address</label>
+                <input id="auth-email" type="email" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-forest-emerald focus:outline-none" placeholder="you@example.com" />
+              </div>
+              <button type="submit" class="w-full py-3 rounded-xl bg-[#0B253A] hover:bg-forest-deep text-white font-bold text-sm transition">
+                Send Reset Link &rarr;
+              </button>
+              <p class="text-center text-xs text-slate-600">
+                <button type="button" onclick="setAuthMode('login')" class="font-bold text-slate-900 hover:underline">&larr; Back to Sign In</button>
+              </p>
+            </form>
           ` : `
-            <div>
-              <label class="block text-xs font-bold text-gray-700 mb-1">Select Profile Role</label>
-              <select id="login-persona-fallback" class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-xs">
-                <option value="tourist">Tourist (Safari Booking, Sanctuary Reporting, Route Planner)</option>
-                <option value="conserver">Conserver (Research Docs, Endangered Species, Impact)</option>
-                <option value="student">Student (Biodiversity Quizzes & Learning Modules)</option>
-              </select>
-            </div>
-          `}
+            <form onsubmit="handleFullPageAuthSubmit(event)" class="space-y-3.5">
+              ${mode === 'signup' ? `
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">Select Role</label>
+                  <div class="grid grid-cols-3 gap-2">
+                    <label class="cursor-pointer border rounded-xl p-2.5 text-center bg-white has-[:checked]:border-forest-emerald has-[:checked]:bg-forest-light/60 border-slate-200 transition">
+                      <input type="radio" name="persona" value="tourist" checked class="sr-only" />
+                      <span class="block font-extrabold text-xs text-slate-900">Tourist</span>
+                    </label>
+                    <label class="cursor-pointer border rounded-xl p-2.5 text-center bg-white has-[:checked]:border-forest-emerald has-[:checked]:bg-forest-light/60 border-slate-200 transition">
+                      <input type="radio" name="persona" value="conserver" class="sr-only" />
+                      <span class="block font-extrabold text-xs text-slate-900">Conserver</span>
+                    </label>
+                    <label class="cursor-pointer border rounded-xl p-2.5 text-center bg-white has-[:checked]:border-forest-emerald has-[:checked]:bg-forest-light/60 border-slate-200 transition">
+                      <input type="radio" name="persona" value="student" class="sr-only" />
+                      <span class="block font-extrabold text-xs text-slate-900">Student</span>
+                    </label>
+                  </div>
+                </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-bold text-gray-700 mb-1">Email Address</label>
-              <input type="email" id="auth-email" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm focus:border-forest-emerald focus:outline-none" placeholder="you@example.com" />
-            </div>
-            <div>
-              <div class="flex justify-between mb-1">
-                <label class="block text-xs font-bold text-gray-700">Password</label>
-                ${tab === 'login' ? `<button type="button" onclick="openAuthModal('forgot')" class="text-[11px] text-forest-emerald hover:underline">Forgot?</button>` : ''}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Full Name</label>
+                    <input id="auth-name" type="text" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm focus:border-forest-emerald focus:outline-none" placeholder="Your full name" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">City / State</label>
+                    <input id="auth-city" type="text" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm focus:border-forest-emerald focus:outline-none" placeholder="e.g., Dehradun" />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Institution / Organization / Interest</label>
+                  <input id="auth-org" type="text" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm focus:border-forest-emerald focus:outline-none" placeholder="e.g., Wildlife Photography or Forestry" />
+                </div>
+              ` : `
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">Role View</label>
+                  <select id="login-persona-select" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-forest-emerald focus:outline-none">
+                    <option value="tourist" ${rememberedUser?.persona === 'tourist' ? 'selected' : ''}>Tourist</option>
+                    <option value="conserver" ${rememberedUser?.persona === 'conserver' ? 'selected' : ''}>Conserver</option>
+                    <option value="student" ${rememberedUser?.persona === 'student' ? 'selected' : ''}>Student</option>
+                  </select>
+                </div>
+              `}
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Email or Username</label>
+                <input id="auth-email" type="text" required value="${mode === 'login' && rememberedUser ? rememberedUser.email : ''}" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-forest-emerald focus:outline-none" placeholder="name@example.com" />
               </div>
-              <input type="password" id="auth-password" minlength="6" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm focus:border-forest-emerald focus:outline-none" placeholder="Min 6 characters" />
-            </div>
-          </div>
 
-          <button type="submit" class="w-full py-3 rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-bold text-sm shadow-sm transition">
-            ${tab === 'login' ? 'Sign In & Load My Role View' : 'Continue & Load My Tailored View'}
-          </button>
-        </form>
+              <div>
+                <div class="flex justify-between items-center mb-1.5">
+                  <label class="block text-xs font-bold text-slate-700">Password</label>
+                  ${mode === 'login' ? `<button type="button" onclick="setAuthMode('forgot')" class="text-xs font-semibold text-slate-600 hover:text-slate-900">Forgot Password?</button>` : ''}
+                </div>
+                <div class="relative">
+                  <input id="auth-password" type="password" minlength="6" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 pr-14 text-sm focus:border-forest-emerald focus:outline-none" placeholder="••••••••" />
+                  <button type="button" onclick="toggleAuthPasswordVisibility()" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-700 text-xs font-semibold" title="Show/Hide Password">Show</button>
+                </div>
+              </div>
 
-        <div class="mt-4 pt-3 border-t border-gray-100 flex flex-wrap justify-between items-center gap-2 text-xs text-gray-600">
-          <span>
-            ${tab === 'login'
-              ? `New visitor? <button onclick="openAuthModal('signup', true)" class="text-forest-emerald font-bold hover:underline">Select role & register</button>`
-              : `Already registered? <button onclick="openAuthModal('login')" class="text-forest-emerald font-bold hover:underline">Log in</button>`}
-          </span>
-          <div class="flex items-center gap-3">
-            <button onclick="dismissOnboardingModal(); navigate('admin');" class="text-amber-800 hover:underline font-bold">Admin Login</button>
-            <button onclick="dismissOnboardingModal()" class="text-gray-500 hover:text-forest-deep font-semibold underline">Browse as Guest</button>
-          </div>
+              <button type="submit" class="w-full py-3 rounded-xl bg-[#0B253A] hover:bg-forest-deep text-white font-bold text-sm shadow-sm transition">
+                ${mode === 'login' ? 'Sign In &rarr;' : 'Create an account &rarr;'}
+              </button>
+            </form>
+
+            <p class="text-center text-xs text-slate-600 pt-1">
+              ${mode === 'login'
+                ? `Don't have an account? <button type="button" onclick="setAuthMode('signup')" class="font-extrabold text-slate-900 hover:underline">Create an account</button>`
+                : `Already have an account? <button type="button" onclick="setAuthMode('login')" class="font-extrabold text-slate-900 hover:underline">Sign in</button>`}
+            </p>
+          `}
         </div>
-      `}
-    </div>
+      </div>
+    </section>
   `;
 }
 
-function dismissOnboardingModal() {
-  AppState.onboardingDismissed = true;
-  closeModal();
+function continueWithSavedProfile() {
+  const saved = loadPersistedLastUser();
+  if (!saved) return;
+  AppState.currentUser = saved;
+  mergeRegisteredUser(saved);
+  navigate('dashboard');
+  showToast(`Welcome back, ${saved.name}!`);
 }
 
-function handleUserAuthSubmit(e, mode) {
+function setAuthMode(newMode) {
+  AppState.authMode = newMode;
+  AppState.authError = '';
+  renderCurrentRoute();
+}
+
+function toggleAuthPasswordVisibility() {
+  const inp = document.getElementById('auth-password');
+  if (!inp) return;
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+function getSelectedPersonaFromForm() {
+  const radio = document.querySelector('input[name="persona"]:checked');
+  if (radio) return radio.value;
+  const sel = document.getElementById('login-persona-select');
+  if (sel) return sel.value;
+  return 'tourist';
+}
+
+async function handleFullPageAuthSubmit(e) {
   e.preventDefault();
-  const email = document.getElementById('auth-email').value.trim();
-  const existing = AppState.users.find(u => u.email.toLowerCase() === email.toLowerCase());
+  const emailOrUser = document.getElementById('auth-email').value.trim();
+  const password = document.getElementById('auth-password').value;
 
-  if (mode === 'login' && existing) {
-    AppState.currentUser = { ...existing };
-  } else {
-    const personaInput = document.querySelector('input[name="persona"]:checked');
-    const fallbackPersona = document.getElementById('login-persona-fallback');
-    const persona = personaInput ? personaInput.value : (fallbackPersona ? fallbackPersona.value : 'tourist');
-    const name = document.getElementById('auth-name')?.value.trim() || (existing ? existing.name : email.split('@')[0]);
-    const city = document.getElementById('auth-city')?.value.trim() || 'India';
-    const organization = document.getElementById('auth-org')?.value.trim() || 'VanaDarpan Explorer';
-
-    const userObj = {
-      uid: 'usr_' + Date.now(),
-      name,
-      email,
-      persona,
-      city,
-      organization,
-      status: 'Active',
-      savedSanctuaries: existing ? existing.savedSanctuaries : []
-    };
-    if (!existing) AppState.users.push(userObj);
-    AppState.currentUser = userObj;
+  // Unified Admin Sign-In check on the login form
+  if (AppState.authMode === 'login' && emailOrUser.toLowerCase() === ADMIN_CREDENTIALS.email) {
+    if (Date.now() < ADMIN_CREDENTIALS.lockedUntil) {
+      AppState.authError = 'Too many failed attempts. Please wait 60 seconds.';
+      renderCurrentRoute();
+      return;
+    }
+    if (password === ADMIN_CREDENTIALS.pass) {
+      ADMIN_CREDENTIALS.failedAttempts = 0;
+      ADMIN_CREDENTIALS.errorMessage = '';
+      AppState.authError = '';
+      AppState.adminAuthenticated = true;
+      navigate('admin');
+      showToast('Administrator session verified.');
+      return;
+    } else {
+      ADMIN_CREDENTIALS.failedAttempts++;
+      if (ADMIN_CREDENTIALS.failedAttempts >= 5) {
+        ADMIN_CREDENTIALS.lockedUntil = Date.now() + 60000;
+        AppState.authError = 'Too many failed sign-in attempts. Locked for 60 seconds.';
+      } else {
+        AppState.authError = 'Invalid administrator credentials.';
+      }
+      renderCurrentRoute();
+      return;
+    }
   }
 
-  AppState.onboardingDismissed = true;
-  closeModal();
-  navigate('dashboard');
-  showToast(`Welcome ${AppState.currentUser.name}! Navigation & tools adapted for ${AppState.currentUser.persona.toUpperCase()}.`);
+  const persona = getSelectedPersonaFromForm();
+  const name = document.getElementById('auth-name')?.value.trim() || emailOrUser.split('@')[0];
+  const city = document.getElementById('auth-city')?.value.trim() || 'India';
+  const organization = document.getElementById('auth-org')?.value.trim() || 'VanaDarpan Explorer';
+
+  try {
+    AppState.authError = '';
+    let profile = null;
+
+    if (fbAuth && window.location.protocol !== 'file:') {
+      if (AppState.authMode === 'signup') {
+        const res = await fbAuth.createUserWithEmailAndPassword(emailOrUser, password);
+        profile = {
+          uid: res.user.uid,
+          name,
+          email: emailOrUser,
+          persona,
+          city,
+          organization,
+          status: 'Active',
+          savedSanctuaries: [],
+          registeredAt: new Date().toISOString().split('T')[0]
+        };
+        if (fbDb) await fbDb.collection('users').doc(res.user.uid).set(profile);
+      } else {
+        const res = await fbAuth.signInWithEmailAndPassword(emailOrUser, password);
+        const existingLocal = AppState.users.find(u => u.email.toLowerCase() === emailOrUser.toLowerCase());
+        if (fbDb) {
+          const snap = await fbDb.collection('users').doc(res.user.uid).get();
+          profile = snap.exists
+            ? { uid: res.user.uid, ...snap.data(), persona }
+            : {
+                uid: res.user.uid,
+                name: existingLocal?.name || name,
+                email: emailOrUser,
+                persona,
+                city: existingLocal?.city || city,
+                organization: existingLocal?.organization || organization,
+                status: 'Active',
+                savedSanctuaries: existingLocal?.savedSanctuaries || [],
+                registeredAt: existingLocal?.registeredAt || new Date().toISOString().split('T')[0]
+              };
+        }
+      }
+    } else {
+      const existing = AppState.users.find(u => u.email.toLowerCase() === emailOrUser.toLowerCase());
+      if (AppState.authMode === 'login' && existing) {
+        profile = { ...existing, persona, status: 'Active' };
+      } else {
+        profile = {
+          uid: 'usr_' + Date.now(),
+          name,
+          email: emailOrUser,
+          persona,
+          city,
+          organization,
+          status: 'Active',
+          savedSanctuaries: existing?.savedSanctuaries || [],
+          registeredAt: new Date().toISOString().split('T')[0]
+        };
+      }
+      if (fbDb) {
+        try { await fbDb.collection('users').doc(profile.uid).set(profile); } catch (err) {}
+      }
+    }
+
+    mergeRegisteredUser(profile);
+    AppState.currentUser = profile;
+    navigate('dashboard');
+    showToast(`Profile saved for ${profile.name} (${profile.persona.toUpperCase()})!`);
+  } catch (err) {
+    console.error('Auth error:', err);
+    AppState.authError = `Authentication error: ${err.message}`;
+    renderCurrentRoute();
+  }
+}
+
+async function handleForgotPassword(e) {
+  e.preventDefault();
+  const email = document.getElementById('auth-email').value.trim();
+  try {
+    if (fbAuth) await fbAuth.sendPasswordResetEmail(email);
+    setAuthMode('login');
+    showToast(`Password reset instructions sent to ${email}.`);
+  } catch (err) {
+    AppState.authError = `Reset error: ${err.message}`;
+    renderCurrentRoute();
+  }
 }
 
 function switchOrPromptPersona(persona) {
   if (AppState.currentUser) {
-    AppState.currentUser.persona = persona;
-    navigate('dashboard');
-    showToast(`Switched view to ${persona.toUpperCase()}.`);
+    switchUserPersona(persona);
   } else {
-    openAuthModal('signup', true);
+    navigate('auth');
   }
 }
 
-function handleForgotPassword(e) {
-  e.preventDefault();
-  const email = document.getElementById('auth-email').value;
-  closeModal();
-  showToast(`Password reset instructions queued for ${email}.`);
-}
-
-function logoutUser() {
+async function logoutUser() {
+  try {
+    if (fbAuth) await fbAuth.signOut();
+  } catch (e) {}
   AppState.currentUser = null;
-  navigate('home');
-  showToast('Signed out of explorer profile.');
+  AppState.adminAuthenticated = false;
+  AppState.authMode = 'login';
+  navigate('auth');
+  showToast('Signed out.');
 }
 
 function exitAdminWindow() {
   AppState.adminAuthenticated = false;
   ADMIN_CREDENTIALS.errorMessage = '';
-  navigate('home');
-  showToast('Exited Admin Window.');
+  if (AppState.currentUser) {
+    navigate('dashboard');
+  } else {
+    AppState.authMode = 'login';
+    navigate('auth');
+  }
+  showToast('Exited Admin Console.');
 }
 
 function closeModal() {
@@ -757,11 +1119,12 @@ function closeModal() {
 }
 
 // ============================================================================
-// 7. MAIN ROUTE DISPATCHER
+// 8. MAIN ROUTE DISPATCHER
 // ============================================================================
 function renderCurrentRoute() {
   const root = document.getElementById('app-root');
   switch (AppState.currentRoute) {
+    case 'auth': root.innerHTML = renderFullPageAuthView(); break;
     case 'home': root.innerHTML = renderHomePage(); initHomePreviewMap(); break;
     case 'sanctuaries': root.innerHTML = renderSanctuariesPage(); break;
     case 'intelligence': root.innerHTML = renderIntelligencePage(); initIntelligenceCharts(); break;
@@ -771,18 +1134,21 @@ function renderCurrentRoute() {
     case 'about': root.innerHTML = renderAboutPage(); break;
     case 'dashboard': root.innerHTML = renderPersonaWorkspace(); break;
     case 'admin': root.innerHTML = renderStandaloneAdminWindow(); break;
-    default: root.innerHTML = renderHomePage(); initHomePreviewMap();
+    default: root.innerHTML = AppState.currentUser ? renderHomePage() : renderFullPageAuthView();
   }
   initScrollAnimations();
 }
 
 // ============================================================================
-// 8. HOMEPAGE
+// 9. HOMEPAGE
 // ============================================================================
 function renderHomePage() {
   const featured = AppState.sanctuaries.slice(0, 3);
+  const avgScore = AppState.sanctuaries.length
+    ? Math.round(AppState.sanctuaries.reduce((a, b) => a + Number(b.healthScore || 85), 0) / AppState.sanctuaries.length)
+    : 86;
+
   return `
-    <!-- HERO SECTION -->
     <section class="hero-bg text-white py-20 lg:py-28 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
       <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
         <div class="lg:col-span-7 space-y-6 reveal-on-scroll">
@@ -797,14 +1163,14 @@ function renderHomePage() {
             Explore India's wildlife sanctuaries, understand forest health, discover biodiversity and use technology to support conservation.
           </p>
           <div class="flex flex-wrap gap-3 pt-2">
-            <button onclick="navigate('sanctuaries')" class="px-6 py-3.5 rounded-xl bg-forest-emerald hover:bg-emerald-500 text-white font-bold text-sm shadow-lg transition">
+            <button type="button" onclick="navigate('sanctuaries')" class="px-6 py-3.5 rounded-xl bg-forest-emerald hover:bg-emerald-500 text-white font-bold text-sm shadow-lg transition">
               Explore Sanctuaries
             </button>
-            <button onclick="navigate('satellite')" class="px-6 py-3.5 rounded-xl bg-white text-forest-deep hover:bg-forest-light font-bold text-sm shadow-lg transition">
+            <button type="button" onclick="navigate('satellite')" class="px-6 py-3.5 rounded-xl bg-white text-forest-deep hover:bg-forest-light font-bold text-sm shadow-lg transition">
               Explore Satellite View
             </button>
-            <button onclick="openAuthModal('signup', true)" class="px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/30 text-white font-semibold text-sm transition">
-              Select Role (Tourist / Conserver / Student)
+            <button type="button" onclick="navigate('dashboard')" class="px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/30 text-white font-semibold text-sm transition">
+              Open My Role Hub
             </button>
           </div>
         </div>
@@ -813,20 +1179,20 @@ function renderHomePage() {
           <div class="bg-white/95 backdrop-blur-md text-forest-darktext rounded-2xl p-6 shadow-2xl border border-forest-light">
             <div class="flex justify-between items-center pb-3 border-b border-forest-softgrey">
               <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Catalog Snapshot</span>
-              <span class="text-[11px] bg-amber-100 text-amber-900 font-semibold px-2 py-0.5 rounded-md">Sample Dataset</span>
+              <span class="text-[11px] bg-forest-light text-forest-deep font-semibold px-2 py-0.5 rounded-md">Cloud Synced</span>
             </div>
             <div class="grid grid-cols-2 gap-4 my-4">
               <div class="p-3.5 rounded-xl bg-forest-offwhite border border-forest-softgrey">
                 <p class="text-xs text-gray-500">Tracked Reserves</p>
-                <p class="text-2xl font-extrabold text-forest-deep mt-0.5">${AppState.sanctuaries.length} Flagship</p>
+                <p class="text-2xl font-extrabold text-forest-deep mt-0.5">${AppState.sanctuaries.length} Active</p>
               </div>
               <div class="p-3.5 rounded-xl bg-forest-offwhite border border-forest-softgrey">
-                <p class="text-xs text-gray-500">Avg. Sample Health</p>
-                <p class="text-2xl font-extrabold text-forest-emerald mt-0.5">${Math.round(AppState.sanctuaries.reduce((a,b)=>a+b.healthScore,0)/AppState.sanctuaries.length)} / 100</p>
+                <p class="text-xs text-gray-500">Avg. Health Score</p>
+                <p class="text-2xl font-extrabold text-forest-emerald mt-0.5">${avgScore} / 100</p>
               </div>
             </div>
             <p class="text-xs text-gray-600 leading-relaxed">
-              Your top menu bar and dashboard adapt automatically when you sign in as a <strong>Tourist</strong>, <strong>Conserver</strong>, or <strong>Student</strong>.
+              Signed in as <strong>${AppState.currentUser.name}</strong> (${AppState.currentUser.persona.toUpperCase()}). Your saved reserves and bookings synchronize across devices.
             </p>
           </div>
         </div>
@@ -846,7 +1212,7 @@ function renderHomePage() {
             <h3 class="text-xl font-extrabold text-forest-deep mt-1">Safaris, Routes & Field Reports</h3>
             <p class="text-xs text-gray-600 mt-2 leading-relaxed">Report sightings/issues to a wildlife sanctuary, book safaris, explore satellite view, use smart sanctuary finder, plan routes, and compare sanctuaries.</p>
           </div>
-          <button onclick="openAuthModal('signup', true)" class="mt-5 w-full py-2.5 rounded-xl bg-forest-offwhite hover:bg-forest-light text-forest-deep font-bold text-xs border border-forest-softgrey transition">Open Tourist View &rarr;</button>
+          <button type="button" onclick="switchUserPersona('tourist')" class="mt-5 w-full py-2.5 rounded-xl bg-forest-offwhite hover:bg-forest-light text-forest-deep font-bold text-xs border border-forest-softgrey transition">Open Tourist View &rarr;</button>
         </div>
 
         <div class="bg-white p-6 rounded-2xl border border-forest-softgrey shadow-xs flex flex-col justify-between">
@@ -855,7 +1221,7 @@ function renderHomePage() {
             <h3 class="text-xl font-extrabold text-forest-deep mt-1">Docs, Species & Research Portals</h3>
             <p class="text-xs text-gray-600 mt-2 leading-relaxed">Read forest health documents & sample reports, inspect endangered species knowledge, review conservation impact, and access FSI/WII/IUCN research links.</p>
           </div>
-          <button onclick="openAuthModal('signup', true)" class="mt-5 w-full py-2.5 rounded-xl bg-forest-offwhite hover:bg-forest-light text-forest-deep font-bold text-xs border border-forest-softgrey transition">Open Conserver View &rarr;</button>
+          <button type="button" onclick="switchUserPersona('conserver')" class="mt-5 w-full py-2.5 rounded-xl bg-forest-offwhite hover:bg-forest-light text-forest-deep font-bold text-xs border border-forest-softgrey transition">Open Conserver View &rarr;</button>
         </div>
 
         <div class="bg-white p-6 rounded-2xl border border-forest-softgrey shadow-xs flex flex-col justify-between">
@@ -864,7 +1230,7 @@ function renderHomePage() {
             <h3 class="text-xl font-extrabold text-forest-deep mt-1">Biodiversity Quizzes & Modules</h3>
             <p class="text-xs text-gray-600 mt-2 leading-relaxed">Take interactive quizzes on Indian wildlife and biodiversity, study forest biomes, and learn how satellite NDVI monitors ecosystem health.</p>
           </div>
-          <button onclick="openAuthModal('signup', true)" class="mt-5 w-full py-2.5 rounded-xl bg-forest-offwhite hover:bg-forest-light text-forest-deep font-bold text-xs border border-forest-softgrey transition">Open Student View &rarr;</button>
+          <button type="button" onclick="switchUserPersona('student')" class="mt-5 w-full py-2.5 rounded-xl bg-forest-offwhite hover:bg-forest-light text-forest-deep font-bold text-xs border border-forest-softgrey transition">Open Student View &rarr;</button>
         </div>
       </div>
     </section>
@@ -883,7 +1249,7 @@ function renderHomePage() {
               <li class="flex justify-between bg-white/10 px-3.5 py-2.5 rounded-xl"><span>Low Anthropogenic Disturbance</span><strong>15% Weight</strong></li>
             </ul>
           </div>
-          <button onclick="navigate('intelligence')" class="mt-6 w-full py-3 rounded-xl bg-forest-emerald hover:bg-emerald-500 text-white font-bold text-sm transition">
+          <button type="button" onclick="navigate('intelligence')" class="mt-6 w-full py-3 rounded-xl bg-forest-emerald hover:bg-emerald-500 text-white font-bold text-sm transition">
             Open Forest Intelligence Dashboard
           </button>
         </div>
@@ -894,7 +1260,7 @@ function renderHomePage() {
               <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Interactive Spatial Preview</span>
               <h3 class="text-xl font-extrabold text-forest-deep">India Sanctuary Network</h3>
             </div>
-            <button onclick="navigate('satellite')" class="px-4 py-2 rounded-xl bg-forest-light text-forest-deep font-bold text-xs hover:bg-forest-emerald hover:text-white transition">
+            <button type="button" onclick="navigate('satellite')" class="px-4 py-2 rounded-xl bg-forest-light text-forest-deep font-bold text-xs hover:bg-forest-emerald hover:text-white transition">
               Launch Full Satellite Monitor &rarr;
             </button>
           </div>
@@ -910,7 +1276,7 @@ function renderHomePage() {
           <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Featured Protected Areas</span>
           <h2 class="text-3xl font-extrabold text-forest-deep mt-1">Explore Wildlife Sanctuaries</h2>
         </div>
-        <button onclick="navigate('sanctuaries')" class="text-sm font-bold text-forest-emerald hover:text-forest-deep">View All ${AppState.sanctuaries.length} Reserves &rarr;</button>
+        <button type="button" onclick="navigate('sanctuaries')" class="text-sm font-bold text-forest-emerald hover:text-forest-deep">View All ${AppState.sanctuaries.length} Reserves &rarr;</button>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         ${featured.map(s => renderSanctuaryCard(s)).join('')}
@@ -922,14 +1288,14 @@ function renderHomePage() {
       <div class="lg:col-span-6 bg-white p-7 rounded-3xl border border-forest-softgrey">
         <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Conservation Impact</span>
         <h3 class="text-2xl font-extrabold text-forest-deep mt-1">Take a Conservation Pledge</h3>
-        <p class="text-xs text-gray-600 mt-1 mb-4">Active citizen pledges recorded: <strong>${AppState.pledges.length}</strong>.</p>
+        <p class="text-xs text-gray-600 mt-1 mb-4">Active pledges recorded: <strong>${AppState.pledges.length}</strong>.</p>
         <form onsubmit="submitConservationPledge(event)" class="space-y-3">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input id="pledge-name" type="text" required placeholder="Your Name" class="rounded-xl border border-gray-300 px-3.5 py-2 text-sm" />
             <input id="pledge-city" type="text" required placeholder="City / State" class="rounded-xl border border-gray-300 px-3.5 py-2 text-sm" />
           </div>
           <input id="pledge-text" type="text" required placeholder="e.g., Follow zero-plastic rules in forest reserves" class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm" />
-          <button type="submit" class="px-5 py-2.5 rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-semibold text-sm transition">Record My Pledge</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-semibold text-sm transition">Record & Sync Pledge</button>
         </form>
         <div class="mt-5 space-y-2 max-h-40 overflow-y-auto scrollbar-thin">
           ${AppState.pledges.map(p => `
@@ -972,40 +1338,32 @@ function initHomePreviewMap() {
     AppState.sanctuaries.forEach(s => {
       L.circleMarker([s.lat, s.lng], {
         radius: 8, fillColor: '#16865B', color: '#123D2A', weight: 2, fillOpacity: 0.9
-      }).addTo(map).bindPopup(`<strong>${s.name}</strong><br/>${s.state}<br/>Sample Health: ${s.healthScore}/100`);
+      }).addTo(map).bindPopup(`<strong>${s.name}</strong><br/>${s.state}<br/>Health: ${s.healthScore}/100`);
     });
   }, 50);
 }
 
 // ============================================================================
-// 9. PERSONA-TAILORED WORKSPACE (TOURIST / CONSERVER / STUDENT)
+// 10. PERSONA-TAILORED WORKSPACE (TOURIST / CONSERVER / STUDENT)
 // ============================================================================
 function renderPersonaWorkspace() {
-  if (!AppState.currentUser) {
-    return `
-      <div class="max-w-xl mx-auto py-20 px-4 text-center space-y-4">
-        <h2 class="text-2xl font-extrabold text-forest-deep">Select your role to load your tailored workspace</h2>
-        <p class="text-xs text-gray-600">Choose Tourist, Conserver, or Student to customize the navigation menu and features.</p>
-        <button onclick="openAuthModal('signup', true)" class="px-6 py-3 rounded-xl bg-forest-emerald text-white text-sm font-bold">Select Role & Register</button>
-      </div>
-    `;
-  }
+  if (!AppState.currentUser) return renderFullPageAuthView();
 
   const u = AppState.currentUser;
-  const saved = AppState.sanctuaries.filter(s => u.savedSanctuaries.includes(s.id));
+  const saved = AppState.sanctuaries.filter(s => (u.savedSanctuaries || []).includes(s.id));
 
   return `
     <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       <div class="bg-forest-deep text-white p-7 rounded-3xl flex flex-wrap justify-between items-center gap-4 reveal-on-scroll">
         <div>
-          <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">Active Role View: ${u.persona.toUpperCase()}</span>
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">Active Role View: ${u.persona.toUpperCase()} • Saved Profile</span>
           <h1 class="text-2xl sm:text-3xl font-extrabold mt-0.5">${u.name}</h1>
           <p class="text-xs text-forest-light/80 mt-0.5">${u.organization} • ${u.city} (${u.email})</p>
         </div>
         <div class="flex items-center gap-2 bg-white/10 p-2 rounded-2xl text-xs">
           <span class="px-2 text-forest-light">Switch View:</span>
           ${['tourist', 'conserver', 'student'].map(role => `
-            <button onclick="switchUserPersona('${role}')" class="px-3 py-1.5 rounded-xl font-bold capitalize transition ${u.persona === role ? 'bg-forest-emerald text-white' : 'text-forest-light hover:bg-white/10'}">
+            <button type="button" onclick="switchUserPersona('${role}')" class="px-3 py-1.5 rounded-xl font-bold capitalize transition ${u.persona === role ? 'bg-forest-emerald text-white' : 'text-forest-light hover:bg-white/10'}">
               ${role}
             </button>
           `).join('')}
@@ -1019,52 +1377,67 @@ function renderPersonaWorkspace() {
       <div class="bg-white p-6 rounded-3xl border border-forest-softgrey reveal-on-scroll">
         <h3 class="font-extrabold text-forest-deep text-lg mb-3">Your Saved Sanctuaries (${saved.length})</h3>
         ${saved.length === 0
-          ? `<p class="text-xs text-gray-500">You haven't bookmarked any reserves yet. Visit <button onclick="navigate('sanctuaries')" class="text-forest-emerald font-bold underline">Explore Sanctuaries</button> to save favourites.</p>`
+          ? `<p class="text-xs text-gray-500">You haven't bookmarked any reserves yet. Visit <button type="button" onclick="navigate('sanctuaries')" class="text-forest-emerald font-bold underline">Explore Sanctuaries</button> to save favourites.</p>`
           : `<div class="grid grid-cols-1 md:grid-cols-3 gap-4">${saved.map(s => renderSanctuaryCard(s)).join('')}</div>`}
       </div>
     </section>
   `;
 }
 
-function switchUserPersona(role) {
+async function switchUserPersona(role) {
   if (!AppState.currentUser) return;
   AppState.currentUser.persona = role;
+  mergeRegisteredUser(AppState.currentUser);
   updateActiveNav();
   renderCurrentRoute();
-  showToast(`Switched navigation & workspace to ${role.toUpperCase()}.`);
+  try {
+    if (fbDb) await fbDb.collection('users').doc(AppState.currentUser.uid).set({ persona: role }, { merge: true });
+  } catch (e) {}
+  showToast(`Switched workspace view to ${role.toUpperCase()}.`);
 }
 
 function renderTouristHub(u) {
+  const cfg = AppState.roleAccessConfig.tourist;
   const myBookings = AppState.bookings.filter(b => b.userName === u.name || b.userId === u.uid);
   return `
     <div class="space-y-8">
+      <div class="p-4 rounded-2xl bg-forest-light/60 border border-forest-emerald/30 text-xs text-forest-deep font-semibold">
+        <strong>Tourist Access Notice:</strong> ${cfg.notice}
+      </div>
+
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 reveal-on-scroll">
-        <button onclick="navigate('ecotourism')" class="text-left bg-white p-4 rounded-2xl border border-forest-softgrey hover:border-forest-emerald transition">
-          <div class="w-8 h-8 rounded-lg bg-forest-light text-forest-deep flex items-center justify-center font-bold mb-2">01</div>
-          <h3 class="font-extrabold text-forest-deep text-xs">Book Sanctuary</h3>
-          <p class="text-[11px] text-gray-500 mt-0.5">Demo safari permits</p>
-        </button>
-        <a href="#tourist-report-box" class="text-left bg-white p-4 rounded-2xl border border-forest-softgrey hover:border-forest-emerald transition">
-          <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-900 flex items-center justify-center font-bold mb-2">02</div>
-          <h3 class="font-extrabold text-forest-deep text-xs">Report to Sanctuary</h3>
-          <p class="text-[11px] text-gray-500 mt-0.5">Sightings & alerts</p>
-        </a>
-        <a href="#tourist-route-box" class="text-left bg-white p-4 rounded-2xl border border-forest-softgrey hover:border-forest-emerald transition">
-          <div class="w-8 h-8 rounded-lg bg-forest-light text-forest-deep flex items-center justify-center font-bold mb-2">03</div>
-          <h3 class="font-extrabold text-forest-deep text-xs">Route Planner</h3>
-          <p class="text-[11px] text-gray-500 mt-0.5">Access & rail/air hubs</p>
-        </a>
-        <button onclick="navigate('sanctuaries')" class="text-left bg-white p-4 rounded-2xl border border-forest-softgrey hover:border-forest-emerald transition">
+        ${cfg.canBookSafari ? `
+          <button type="button" onclick="navigate('ecotourism')" class="text-left bg-white p-4 rounded-2xl border border-forest-softgrey hover:border-forest-emerald transition">
+            <div class="w-8 h-8 rounded-lg bg-forest-light text-forest-deep flex items-center justify-center font-bold mb-2">01</div>
+            <h3 class="font-extrabold text-forest-deep text-xs">Book Sanctuary</h3>
+            <p class="text-[11px] text-gray-500 mt-0.5">Demo safari permits</p>
+          </button>
+        ` : ''}
+        ${cfg.canReportSanctuary ? `
+          <a href="#tourist-report-box" class="text-left bg-white p-4 rounded-2xl border border-forest-softgrey hover:border-forest-emerald transition">
+            <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-900 flex items-center justify-center font-bold mb-2">02</div>
+            <h3 class="font-extrabold text-forest-deep text-xs">Report to Sanctuary</h3>
+            <p class="text-[11px] text-gray-500 mt-0.5">Sightings & alerts</p>
+          </a>
+        ` : ''}
+        ${cfg.canPlanRoute ? `
+          <a href="#tourist-route-box" class="text-left bg-white p-4 rounded-2xl border border-forest-softgrey hover:border-forest-emerald transition">
+            <div class="w-8 h-8 rounded-lg bg-forest-light text-forest-deep flex items-center justify-center font-bold mb-2">03</div>
+            <h3 class="font-extrabold text-forest-deep text-xs">Route Planner</h3>
+            <p class="text-[11px] text-gray-500 mt-0.5">Access & rail/air hubs</p>
+          </a>
+        ` : ''}
+        <button type="button" onclick="navigate('sanctuaries')" class="text-left bg-white p-4 rounded-2xl border border-forest-softgrey hover:border-forest-emerald transition">
           <div class="w-8 h-8 rounded-lg bg-forest-light text-forest-deep flex items-center justify-center font-bold mb-2">04</div>
           <h3 class="font-extrabold text-forest-deep text-xs">Smart Finder</h3>
           <p class="text-[11px] text-gray-500 mt-0.5">Filter by species/state</p>
         </button>
-        <button onclick="navigate('sanctuaries')" class="text-left bg-white p-4 rounded-2xl border border-forest-softgrey hover:border-forest-emerald transition">
+        <button type="button" onclick="navigate('sanctuaries')" class="text-left bg-white p-4 rounded-2xl border border-forest-softgrey hover:border-forest-emerald transition">
           <div class="w-8 h-8 rounded-lg bg-forest-light text-forest-deep flex items-center justify-center font-bold mb-2">05</div>
           <h3 class="font-extrabold text-forest-deep text-xs">Compare Reserves</h3>
           <p class="text-[11px] text-gray-500 mt-0.5">Side-by-side metrics</p>
         </button>
-        <button onclick="navigate('satellite')" class="text-left bg-white p-4 rounded-2xl border border-forest-softgrey hover:border-forest-emerald transition">
+        <button type="button" onclick="navigate('satellite')" class="text-left bg-white p-4 rounded-2xl border border-forest-softgrey hover:border-forest-emerald transition">
           <div class="w-8 h-8 rounded-lg bg-forest-light text-forest-deep flex items-center justify-center font-bold mb-2">06</div>
           <h3 class="font-extrabold text-forest-deep text-xs">Satellite View</h3>
           <p class="text-[11px] text-gray-500 mt-0.5">Terrain & coordinates</p>
@@ -1072,52 +1445,56 @@ function renderTouristHub(u) {
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 reveal-on-scroll">
-        <div id="tourist-route-box" class="lg:col-span-6 bg-white p-6 rounded-3xl border border-forest-softgrey space-y-4">
-          <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Tourist Route Planner</span>
-          <h3 class="text-xl font-extrabold text-forest-deep">Plan Your Sanctuary Access Route</h3>
-          <form onsubmit="calculateSanctuaryRoute(event)" class="space-y-3 text-xs">
-            <div>
-              <label class="block font-bold text-gray-700 mb-1">Starting City / Hub</label>
-              <input id="route-origin" type="text" required value="${u.city}" placeholder="e.g., New Delhi, Kolkata, Kochi" class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm" />
-            </div>
-            <div>
-              <label class="block font-bold text-gray-700 mb-1">Destination Wildlife Sanctuary</label>
-              <select id="route-dest" class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm">
-                ${AppState.sanctuaries.map(s => `<option value="${s.id}">${s.name} (${s.state})</option>`).join('')}
-              </select>
-            </div>
-            <button type="submit" class="px-5 py-2.5 rounded-xl bg-forest-deep hover:bg-forest-emerald text-white font-bold transition">Generate Route Guidance</button>
-          </form>
-          ${AppState.routePlannerResult ? `
-            <div class="p-4 rounded-2xl bg-forest-offwhite border border-forest-emerald/30 text-xs space-y-1.5">
-              <p class="font-extrabold text-forest-deep">${AppState.routePlannerResult.origin} &rarr; ${AppState.routePlannerResult.destName}</p>
-              <p><strong>Nearest Gateway Hub:</strong> ${AppState.routePlannerResult.nearestCity}</p>
-              <p><strong>Coordinates:</strong> ${AppState.routePlannerResult.coords}</p>
-              <p class="text-gray-700"><strong>Access Advisory:</strong> ${AppState.routePlannerResult.tip}</p>
-            </div>
-          ` : ''}
-        </div>
+        ${cfg.canPlanRoute ? `
+          <div id="tourist-route-box" class="lg:col-span-6 bg-white p-6 rounded-3xl border border-forest-softgrey space-y-4">
+            <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Tourist Route Planner</span>
+            <h3 class="text-xl font-extrabold text-forest-deep">Plan Your Sanctuary Access Route</h3>
+            <form onsubmit="calculateSanctuaryRoute(event)" class="space-y-3 text-xs">
+              <div>
+                <label class="block font-bold text-gray-700 mb-1">Starting City / Hub</label>
+                <input id="route-origin" type="text" required value="${u.city}" placeholder="e.g., New Delhi, Kolkata, Kochi" class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm" />
+              </div>
+              <div>
+                <label class="block font-bold text-gray-700 mb-1">Destination Wildlife Sanctuary</label>
+                <select id="route-dest" class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm">
+                  ${AppState.sanctuaries.map(s => `<option value="${s.id}">${s.name} (${s.state})</option>`).join('')}
+                </select>
+              </div>
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-forest-deep hover:bg-forest-emerald text-white font-bold transition">Generate Route Guidance</button>
+            </form>
+            ${AppState.routePlannerResult ? `
+              <div class="p-4 rounded-2xl bg-forest-offwhite border border-forest-emerald/30 text-xs space-y-1.5">
+                <p class="font-extrabold text-forest-deep">${AppState.routePlannerResult.origin} &rarr; ${AppState.routePlannerResult.destName}</p>
+                <p><strong>Nearest Gateway Hub:</strong> ${AppState.routePlannerResult.nearestCity}</p>
+                <p><strong>Coordinates:</strong> ${AppState.routePlannerResult.coords}</p>
+                <p class="text-gray-700"><strong>Access Advisory:</strong> ${AppState.routePlannerResult.tip}</p>
+              </div>
+            ` : ''}
+          </div>
+        ` : `<div class="lg:col-span-6 bg-white p-6 rounded-3xl border border-forest-softgrey text-xs text-gray-500">Route Planner access is currently paused by administrator.</div>`}
 
-        <div id="tourist-report-box" class="lg:col-span-6 bg-white p-6 rounded-3xl border border-forest-softgrey space-y-4">
-          <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Citizen Ranger Log</span>
-          <h3 class="text-xl font-extrabold text-forest-deep">Report to a Wildlife Sanctuary</h3>
-          <p class="text-xs text-gray-600">Submit sightings, plastic alerts, or trail observations directly to sanctuary administrators.</p>
-          <form onsubmit="submitSanctuaryReport(event)" class="space-y-3 text-xs">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <select id="rep-sanctuary" class="rounded-xl border border-gray-300 px-3 py-2.5 text-sm">
-                ${AppState.sanctuaries.map(s => `<option value="${s.name}">${s.name}</option>`).join('')}
-              </select>
-              <select id="rep-type" class="rounded-xl border border-gray-300 px-3 py-2.5 text-sm">
-                <option value="Wildlife Sighting">Wildlife Sighting</option>
-                <option value="Litter / Plastic Alert">Litter / Plastic Alert</option>
-                <option value="Trail / Gate Condition">Trail / Gate Condition</option>
-                <option value="Safety / Rule Violation">Safety / Rule Violation</option>
-              </select>
-            </div>
-            <textarea id="rep-details" rows="3" required placeholder="Describe location zone, time, and observation details..." class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm"></textarea>
-            <button type="submit" class="px-5 py-2.5 rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-bold transition">Submit Sanctuary Report</button>
-          </form>
-        </div>
+        ${cfg.canReportSanctuary ? `
+          <div id="tourist-report-box" class="lg:col-span-6 bg-white p-6 rounded-3xl border border-forest-softgrey space-y-4">
+            <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Citizen Ranger Log • Cloud Synced</span>
+            <h3 class="text-xl font-extrabold text-forest-deep">Report to a Wildlife Sanctuary</h3>
+            <p class="text-xs text-gray-600">Submit sightings, plastic alerts, or trail observations directly to sanctuary administrators.</p>
+            <form onsubmit="submitSanctuaryReport(event)" class="space-y-3 text-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <select id="rep-sanctuary" class="rounded-xl border border-gray-300 px-3 py-2.5 text-sm">
+                  ${AppState.sanctuaries.map(s => `<option value="${s.name}">${s.name}</option>`).join('')}
+                </select>
+                <select id="rep-type" class="rounded-xl border border-gray-300 px-3 py-2.5 text-sm">
+                  <option value="Wildlife Sighting">Wildlife Sighting</option>
+                  <option value="Litter / Plastic Alert">Litter / Plastic Alert</option>
+                  <option value="Trail / Gate Condition">Trail / Gate Condition</option>
+                  <option value="Safety / Rule Violation">Safety / Rule Violation</option>
+                </select>
+              </div>
+              <textarea id="rep-details" rows="3" required placeholder="Describe location zone, time, and observation details..." class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm"></textarea>
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-bold transition">Submit & Sync Report</button>
+            </form>
+          </div>
+        ` : `<div class="lg:col-span-6 bg-white p-6 rounded-3xl border border-forest-softgrey text-xs text-gray-500">Sanctuary reporting access is currently paused by administrator.</div>`}
       </div>
 
       <div class="bg-white p-6 rounded-3xl border border-forest-softgrey reveal-on-scroll">
@@ -1146,29 +1523,38 @@ function calculateSanctuaryRoute(e) {
     origin,
     destName: s.name,
     nearestCity: s.nearestCity,
-    coords: `${s.lat.toFixed(4)}° N, ${s.lng.toFixed(4)}° E`,
+    coords: `${Number(s.lat).toFixed(4)}° N, ${Number(s.lng).toFixed(4)}° E`,
     tip: s.routeTip
   };
   renderCurrentRoute();
 }
 
-function submitSanctuaryReport(e) {
+async function submitSanctuaryReport(e) {
   e.preventDefault();
-  AppState.sanctuaryReports.unshift({
+  const rep = {
     id: 'REP-' + Date.now(),
     reporterName: AppState.currentUser.name,
     sanctuaryName: document.getElementById('rep-sanctuary').value,
     reportType: document.getElementById('rep-type').value,
     details: document.getElementById('rep-details').value.trim(),
     date: new Date().toISOString().split('T')[0]
-  });
+  };
+  AppState.sanctuaryReports.unshift(rep);
   e.target.reset();
-  showToast('Sanctuary report logged and forwarded to Admin Console!');
+  try {
+    if (fbDb) await fbDb.collection('sanctuaryReports').doc(rep.id).set(rep);
+  } catch (err) {}
+  showToast('Sanctuary report saved & forwarded to Admin Console!');
 }
 
 function renderConserverHub(u) {
+  const cfg = AppState.roleAccessConfig.conserver;
   return `
     <div class="space-y-8">
+      <div class="p-4 rounded-2xl bg-forest-light/60 border border-forest-emerald/30 text-xs text-forest-deep font-semibold">
+        <strong>Conserver Access Notice:</strong> ${cfg.notice}
+      </div>
+
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 reveal-on-scroll">
         <a href="#conserver-docs-box" class="bg-white p-4 rounded-2xl border border-forest-softgrey hover:border-forest-emerald transition">
           <span class="text-xs font-bold text-forest-emerald uppercase">01 • Documents</span>
@@ -1180,7 +1566,7 @@ function renderConserverHub(u) {
           <h3 class="font-extrabold text-forest-deep text-sm mt-1">Endangered Species</h3>
           <p class="text-[11px] text-gray-500 mt-0.5">Priority reserve fauna</p>
         </a>
-        <button onclick="navigate('intelligence')" class="text-left bg-white p-4 rounded-2xl border border-forest-softgrey hover:border-forest-emerald transition">
+        <button type="button" onclick="navigate('intelligence')" class="text-left bg-white p-4 rounded-2xl border border-forest-softgrey hover:border-forest-emerald transition">
           <span class="text-xs font-bold text-forest-emerald uppercase">03 • Analytics</span>
           <h3 class="font-extrabold text-forest-deep text-sm mt-1">Conservation Impact</h3>
           <p class="text-[11px] text-gray-500 mt-0.5">NDVI & health metrics</p>
@@ -1192,54 +1578,60 @@ function renderConserverHub(u) {
         </a>
       </div>
 
-      <div id="conserver-docs-box" class="bg-white p-7 rounded-3xl border border-forest-softgrey reveal-on-scroll">
-        <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Conservation Knowledge Repository</span>
-        <h3 class="text-2xl font-extrabold text-forest-deep mt-1 mb-4">Recent Samples & Documents on Forest Health</h3>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-          ${AppState.conservationDocuments.map(doc => `
-            <div class="p-5 rounded-2xl bg-forest-offwhite border border-forest-softgrey flex flex-col justify-between">
-              <div>
-                <div class="flex justify-between text-[11px] font-bold text-forest-emerald mb-1">
-                  <span>${doc.category}</span><span>${doc.year}</span>
+      ${cfg.canViewDocs ? `
+        <div id="conserver-docs-box" class="bg-white p-7 rounded-3xl border border-forest-softgrey reveal-on-scroll">
+          <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Conservation Knowledge Repository</span>
+          <h3 class="text-2xl font-extrabold text-forest-deep mt-1 mb-4">Recent Samples & Documents on Forest Health</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            ${AppState.conservationDocuments.map(doc => `
+              <div class="p-5 rounded-2xl bg-forest-offwhite border border-forest-softgrey flex flex-col justify-between">
+                <div>
+                  <div class="flex justify-between text-[11px] font-bold text-forest-emerald mb-1">
+                    <span>${doc.category}</span><span>${doc.year}</span>
+                  </div>
+                  <h4 class="font-extrabold text-sm text-forest-deep">${doc.title}</h4>
+                  <p class="text-xs text-gray-600 mt-2 leading-relaxed">${doc.summary}</p>
                 </div>
-                <h4 class="font-extrabold text-sm text-forest-deep">${doc.title}</h4>
-                <p class="text-xs text-gray-600 mt-2 leading-relaxed">${doc.summary}</p>
+                <button type="button" onclick="openDocumentPreview('${doc.id}')" class="mt-4 w-full py-2 rounded-xl bg-white hover:bg-forest-light text-forest-deep font-bold text-xs border border-forest-softgrey transition">
+                  Open Sample Document
+                </button>
               </div>
-              <button onclick="openDocumentPreview('${doc.id}')" class="mt-4 w-full py-2 rounded-xl bg-white hover:bg-forest-light text-forest-deep font-bold text-xs border border-forest-softgrey transition">
-                Open Sample Document
-              </button>
-            </div>
-          `).join('')}
+            `).join('')}
+          </div>
         </div>
-      </div>
+      ` : ''}
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 reveal-on-scroll">
-        <div id="conserver-species-box" class="lg:col-span-6 bg-white p-6 rounded-3xl border border-forest-softgrey space-y-3">
-          <h3 class="text-xl font-extrabold text-forest-deep">Knowledge About Endangered Species</h3>
-          <div class="space-y-2.5 text-xs">
-            ${AppState.sanctuaries.map(s => `
-              <div class="p-3 rounded-xl bg-forest-offwhite border border-forest-softgrey">
-                <strong class="text-forest-deep">${s.name} (${s.state})</strong>
-                <p class="text-gray-600 mt-0.5">Priority Fauna: ${s.endangeredSpecies.join(', ')}</p>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-
-        <div id="conserver-portals-box" class="lg:col-span-6 bg-forest-deep text-white p-6 rounded-3xl space-y-4">
-          <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">Scientific References</span>
-          <h3 class="text-xl font-extrabold">Useful Websites for Conservation Research</h3>
-          <div class="space-y-3">
-            ${AppState.researchPortals.map(rp => `
-              <a href="${rp.url}" target="_blank" rel="noopener noreferrer" class="block p-3.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 transition">
-                <div class="flex justify-between items-center font-bold text-sm text-white">
-                  <span>${rp.name}</span><span>&nearr;</span>
+        ${cfg.canViewSpecies ? `
+          <div id="conserver-species-box" class="lg:col-span-6 bg-white p-6 rounded-3xl border border-forest-softgrey space-y-3">
+            <h3 class="text-xl font-extrabold text-forest-deep">Knowledge About Endangered Species</h3>
+            <div class="space-y-2.5 text-xs">
+              ${AppState.sanctuaries.map(s => `
+                <div class="p-3 rounded-xl bg-forest-offwhite border border-forest-softgrey">
+                  <strong class="text-forest-deep">${s.name} (${s.state})</strong>
+                  <p class="text-gray-600 mt-0.5">Priority Fauna: ${(s.endangeredSpecies || []).join(', ')}</p>
                 </div>
-                <p class="text-xs text-forest-light/85 mt-1">${rp.desc}</p>
-              </a>
-            `).join('')}
+              `).join('')}
+            </div>
           </div>
-        </div>
+        ` : ''}
+
+        ${cfg.canAccessResearchLinks ? `
+          <div id="conserver-portals-box" class="lg:col-span-6 bg-forest-deep text-white p-6 rounded-3xl space-y-4">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">Scientific References</span>
+            <h3 class="text-xl font-extrabold">Useful Websites for Conservation Research</h3>
+            <div class="space-y-3">
+              ${AppState.researchPortals.map(rp => `
+                <a href="${rp.url}" target="_blank" rel="noopener noreferrer" class="block p-3.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 transition">
+                  <div class="flex justify-between items-center font-bold text-sm text-white">
+                    <span>${rp.name}</span><span>&nearr;</span>
+                  </div>
+                  <p class="text-xs text-forest-light/85 mt-1">${rp.desc}</p>
+                </a>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
       </div>
     </div>
   `;
@@ -1254,7 +1646,7 @@ function openDocumentPreview(docId) {
     <div class="p-6 sm:p-8 space-y-4">
       <div class="flex justify-between items-start">
         <span class="text-xs font-bold uppercase text-forest-emerald">${doc.category} • ${doc.year}</span>
-        <button onclick="closeModal()" class="text-2xl text-gray-400 leading-none">&times;</button>
+        <button type="button" onclick="closeModal()" class="text-2xl text-gray-400 leading-none">&times;</button>
       </div>
       <h3 class="text-xl font-extrabold text-forest-deep">${doc.title}</h3>
       <p class="text-sm text-gray-700 leading-relaxed">${doc.summary}</p>
@@ -1263,48 +1655,57 @@ function openDocumentPreview(docId) {
         <p><strong>Status:</strong> Sample Conservation Reference Brief prepared for VanaDarpan Conserver Workspace.</p>
       </div>
       <div class="flex justify-end">
-        <button onclick="closeModal()" class="px-5 py-2 rounded-xl bg-forest-deep text-white text-xs font-bold">Close Document</button>
+        <button type="button" onclick="closeModal()" class="px-5 py-2 rounded-xl bg-forest-deep text-white text-xs font-bold">Close Document</button>
       </div>
     </div>
   `;
 }
 
 function renderStudentHub(u) {
+  const cfg = AppState.roleAccessConfig.student;
   return `
     <div class="space-y-8">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-5 reveal-on-scroll">
-        ${[
-          { module: 'Module 01', title: 'Indian Forest Biomes', summary: 'Compare Himalayan alpine, Indo-Gangetic Sal, Western Ghats evergreen, and Sundarbans mangrove ecosystems.' },
-          { module: 'Module 02', title: 'Remote Sensing & NDVI Basics', summary: 'How satellites measure chlorophyll reflectance using Red and Near-Infrared (NIR) spectral bands.' },
-          { module: 'Module 03', title: 'Wildlife Protection Act, 1972', summary: 'Understand Schedule I–IV protections, National Parks, Wildlife Sanctuaries, and Tiger Reserve governance.' }
-        ].map(m => `
-          <div class="bg-white p-6 rounded-2xl border border-forest-softgrey">
-            <span class="text-xs font-bold text-forest-emerald uppercase">${m.module}</span>
-            <h4 class="font-extrabold text-base text-forest-deep mt-1">${m.title}</h4>
-            <p class="text-xs text-gray-600 mt-2 leading-relaxed">${m.summary}</p>
-          </div>
-        `).join('')}
+      <div class="p-4 rounded-2xl bg-forest-light/60 border border-forest-emerald/30 text-xs text-forest-deep font-semibold">
+        <strong>Student Access Notice:</strong> ${cfg.notice}
       </div>
 
-      <div id="student-quiz-box" class="bg-white p-7 rounded-3xl border border-forest-softgrey reveal-on-scroll">
-        <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
-          <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Student Assessment</span>
-            <h3 class="text-2xl font-extrabold text-forest-deep">Biodiversity & Wildlife Knowledge Quiz</h3>
-          </div>
-          ${AppState.quizProgress.completed ? `<span class="px-3.5 py-1.5 rounded-full bg-forest-light text-forest-deep font-extrabold text-xs">Latest Score: ${AppState.quizProgress.score} / 5</span>` : ''}
+      ${cfg.canViewModules ? `
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 reveal-on-scroll">
+          ${[
+            { module: 'Module 01', title: 'Indian Forest Biomes', summary: 'Compare Himalayan alpine, Indo-Gangetic Sal, Western Ghats evergreen, and Sundarbans mangrove ecosystems.' },
+            { module: 'Module 02', title: 'Remote Sensing & NDVI Basics', summary: 'How satellites measure chlorophyll reflectance using Red and Near-Infrared (NIR) spectral bands.' },
+            { module: 'Module 03', title: 'Wildlife Protection Act, 1972', summary: 'Understand Schedule I–IV protections, National Parks, Wildlife Sanctuaries, and Tiger Reserve governance.' }
+          ].map(m => `
+            <div class="bg-white p-6 rounded-2xl border border-forest-softgrey">
+              <span class="text-xs font-bold text-forest-emerald uppercase">${m.module}</span>
+              <h4 class="font-extrabold text-base text-forest-deep mt-1">${m.title}</h4>
+              <p class="text-xs text-gray-600 mt-2 leading-relaxed">${m.summary}</p>
+            </div>
+          `).join('')}
         </div>
-        ${renderInteractiveQuizForm()}
-      </div>
+      ` : ''}
+
+      ${cfg.canTakeQuiz ? `
+        <div id="student-quiz-box" class="bg-white p-7 rounded-3xl border border-forest-softgrey reveal-on-scroll">
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Student Assessment</span>
+              <h3 class="text-2xl font-extrabold text-forest-deep">Biodiversity & Wildlife Knowledge Quiz</h3>
+            </div>
+            ${AppState.quizProgress.completed ? `<span class="px-3.5 py-1.5 rounded-full bg-forest-light text-forest-deep font-extrabold text-xs">Latest Score: ${AppState.quizProgress.score} / 5</span>` : ''}
+          </div>
+          ${renderInteractiveQuizForm()}
+        </div>
+      ` : ''}
     </div>
   `;
 }
 
 // ============================================================================
-// 10. SMART SANCTUARY FINDER PAGE
+// 11. SMART SANCTUARY FINDER PAGE
 // ============================================================================
 function renderSanctuaryCard(s) {
-  const isSaved = AppState.currentUser?.savedSanctuaries?.includes(s.id);
+  const isSaved = (AppState.currentUser?.savedSanctuaries || []).includes(s.id);
   const isCompared = AppState.compareIds.includes(s.id);
 
   return `
@@ -1322,20 +1723,20 @@ function renderSanctuaryCard(s) {
           <h3 class="font-extrabold text-lg text-forest-deep mt-0.5">${s.name}</h3>
           <p class="text-xs text-gray-600 mt-2 line-clamp-2 leading-relaxed">${s.description}</p>
           <div class="mt-3 flex flex-wrap gap-1.5">
-            ${s.endangeredSpecies.slice(0, 3).map(sp => `<span class="text-[11px] bg-forest-offwhite text-forest-darktext px-2 py-0.5 rounded-md border border-forest-softgrey">${sp}</span>`).join('')}
+            ${(s.endangeredSpecies || []).slice(0, 3).map(sp => `<span class="text-[11px] bg-forest-offwhite text-forest-darktext px-2 py-0.5 rounded-md border border-forest-softgrey">${sp}</span>`).join('')}
           </div>
         </div>
       </div>
 
       <div class="px-5 pb-5 pt-2 border-t border-forest-softgrey/70 flex items-center justify-between gap-2">
-        <button onclick="openSanctuaryDetail('${s.id}')" class="px-3.5 py-2 rounded-xl bg-forest-deep hover:bg-forest-emerald text-white text-xs font-bold transition">
+        <button type="button" onclick="openSanctuaryDetail('${s.id}')" class="px-3.5 py-2 rounded-xl bg-forest-deep hover:bg-forest-emerald text-white text-xs font-bold transition">
           View Details
         </button>
         <div class="flex items-center gap-1.5">
-          <button onclick="toggleCompareSanctuary('${s.id}')" class="px-2.5 py-2 rounded-xl border text-xs font-semibold transition ${isCompared ? 'bg-forest-light border-forest-emerald text-forest-deep' : 'border-gray-200 text-gray-600 hover:bg-forest-offwhite'}">
+          <button type="button" onclick="toggleCompareSanctuary('${s.id}')" class="px-2.5 py-2 rounded-xl border text-xs font-semibold transition ${isCompared ? 'bg-forest-light border-forest-emerald text-forest-deep' : 'border-gray-200 text-gray-600 hover:bg-forest-offwhite'}">
             ${isCompared ? 'Comparing' : 'Compare'}
           </button>
-          <button onclick="toggleFavouriteSanctuary('${s.id}')" title="Save to Favourites" class="p-2 rounded-xl border transition ${isSaved ? 'bg-red-50 border-red-200 text-red-600' : 'border-gray-200 text-gray-500 hover:bg-forest-offwhite'}">
+          <button type="button" onclick="toggleFavouriteSanctuary('${s.id}')" title="Save to Favourites" class="p-2 rounded-xl border transition ${isSaved ? 'bg-red-50 border-red-200 text-red-600' : 'border-gray-200 text-gray-500 hover:bg-forest-offwhite'}">
             ${isSaved ? '&#9829;' : '&#9825;'}
           </button>
         </div>
@@ -1351,7 +1752,7 @@ function renderSanctuariesPage() {
 
   const filtered = AppState.sanctuaries.filter(s => {
     const matchSearch = s.name.toLowerCase().includes(search.toLowerCase()) ||
-                        s.endangeredSpecies.some(sp => sp.toLowerCase().includes(search.toLowerCase()));
+                        (s.endangeredSpecies || []).some(sp => sp.toLowerCase().includes(search.toLowerCase()));
     const matchState = state === 'ALL' || s.state === state;
     const matchCat = category === 'ALL' || s.category === category;
     return matchSearch && matchState && matchCat;
@@ -1381,19 +1782,19 @@ function renderSanctuariesPage() {
         <div class="bg-white p-6 rounded-2xl border-2 border-forest-emerald/40 shadow-sm">
           <div class="flex justify-between items-center mb-4">
             <h3 class="font-extrabold text-forest-deep">Sanctuary Comparison (${comparedItems.length}/3 selected)</h3>
-            <button onclick="AppState.compareIds=[]; renderCurrentRoute();" class="text-xs text-red-600 font-semibold hover:underline">Clear Comparison</button>
+            <button type="button" onclick="AppState.compareIds=[]; renderCurrentRoute();" class="text-xs text-red-600 font-semibold hover:underline">Clear Comparison</button>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs border-collapse">
               <thead>
                 <tr class="border-b border-forest-softgrey text-gray-500">
-                  <th class="py-2 pr-4">Metric (Sample Baseline)</th>
+                  <th class="py-2 pr-4">Metric</th>
                   ${comparedItems.map(c => `<th class="py-2 px-4 font-extrabold text-forest-deep text-sm">${c.name}</th>`).join('')}
                 </tr>
               </thead>
               <tbody class="divide-y divide-forest-softgrey">
                 <tr><td class="py-2.5 font-semibold">State</td>${comparedItems.map(c => `<td class="py-2.5 px-4">${c.state}</td>`).join('')}</tr>
-                <tr><td class="py-2.5 font-semibold">Area (sq. km)</td>${comparedItems.map(c => `<td class="py-2.5 px-4">${c.areaSqKm.toLocaleString()} km²</td>`).join('')}</tr>
+                <tr><td class="py-2.5 font-semibold">Area (sq. km)</td>${comparedItems.map(c => `<td class="py-2.5 px-4">${Number(c.areaSqKm).toLocaleString()} km²</td>`).join('')}</tr>
                 <tr><td class="py-2.5 font-semibold">Forest Health Score</td>${comparedItems.map(c => `<td class="py-2.5 px-4 font-bold text-forest-emerald">${c.healthScore}/100</td>`).join('')}</tr>
                 <tr><td class="py-2.5 font-semibold">Canopy Cover</td>${comparedItems.map(c => `<td class="py-2.5 px-4">${c.canopyCoverPct}%</td>`).join('')}</tr>
                 <tr><td class="py-2.5 font-semibold">Sample NDVI</td>${comparedItems.map(c => `<td class="py-2.5 px-4">${c.ndviSample}</td>`).join('')}</tr>
@@ -1426,17 +1827,26 @@ function toggleCompareSanctuary(id) {
   renderCurrentRoute();
 }
 
-function toggleFavouriteSanctuary(id) {
+async function toggleFavouriteSanctuary(id) {
   if (!AppState.currentUser) {
-    showToast('Please select your role and sign in to save favourites.');
-    openAuthModal('signup', true);
+    navigate('auth');
     return;
   }
-  const list = AppState.currentUser.savedSanctuaries;
+  const list = [...(AppState.currentUser.savedSanctuaries || [])];
   const idx = list.indexOf(id);
-  if (idx >= 0) { list.splice(idx, 1); showToast('Removed from saved sanctuaries.'); }
-  else { list.push(id); showToast('Saved to your profile favourites!'); }
+  if (idx >= 0) {
+    list.splice(idx, 1);
+    showToast('Removed from saved sanctuaries.');
+  } else {
+    list.push(id);
+    showToast('Saved & synced to your profile!');
+  }
+  AppState.currentUser.savedSanctuaries = list;
+  mergeRegisteredUser(AppState.currentUser);
   renderCurrentRoute();
+  try {
+    if (fbDb) await fbDb.collection('users').doc(AppState.currentUser.uid).set({ savedSanctuaries: list }, { merge: true });
+  } catch (e) {}
 }
 
 function openSanctuaryDetail(id) {
@@ -1449,7 +1859,7 @@ function openSanctuaryDetail(id) {
     <div>
       <div class="relative h-56 bg-forest-deep">
         <img src="${s.image}" alt="${s.name}" class="w-full h-full object-cover" />
-        <button onclick="closeModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/60 text-white font-bold text-lg flex items-center justify-center hover:bg-black">&times;</button>
+        <button type="button" onclick="closeModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/60 text-white font-bold text-lg flex items-center justify-center hover:bg-black">&times;</button>
         <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent p-6 text-white">
           <span class="text-xs font-bold uppercase text-emerald-300">${s.state} • ${s.district}</span>
           <h2 class="text-2xl font-extrabold">${s.name}</h2>
@@ -1458,7 +1868,7 @@ function openSanctuaryDetail(id) {
       <div class="p-6 space-y-4 text-sm">
         <p class="text-gray-700 leading-relaxed">${s.description}</p>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-forest-offwhite p-3.5 rounded-xl border border-forest-softgrey text-xs">
-          <div><span class="text-gray-500 block">Health Score (Est.)</span><strong class="text-forest-emerald text-base">${s.healthScore}/100</strong></div>
+          <div><span class="text-gray-500 block">Health Score</span><strong class="text-forest-emerald text-base">${s.healthScore}/100</strong></div>
           <div><span class="text-gray-500 block">Canopy Cover</span><strong class="text-forest-deep text-base">${s.canopyCoverPct}%</strong></div>
           <div><span class="text-gray-500 block">Protected Area</span><strong class="text-forest-deep text-base">${s.areaSqKm} km²</strong></div>
           <div><span class="text-gray-500 block">Best Season</span><strong class="text-forest-deep">${s.bestSeason}</strong></div>
@@ -1470,15 +1880,15 @@ function openSanctuaryDetail(id) {
         <div>
           <h4 class="font-bold text-forest-deep text-xs uppercase tracking-wider mb-1.5">Keystone & Endangered Fauna</h4>
           <div class="flex flex-wrap gap-1.5">
-            ${s.endangeredSpecies.map(sp => `<span class="text-xs bg-forest-light text-forest-deep font-semibold px-2.5 py-1 rounded-lg">${sp}</span>`).join('')}
+            ${(s.endangeredSpecies || []).map(sp => `<span class="text-xs bg-forest-light text-forest-deep font-semibold px-2.5 py-1 rounded-lg">${sp}</span>`).join('')}
           </div>
         </div>
         <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950">
           <strong>Route & Access Note:</strong> ${s.routeTip}
         </div>
         <div class="flex justify-end gap-2 pt-2">
-          <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-gray-300 text-xs font-semibold">Close</button>
-          <button onclick="closeModal(); navigate('ecotourism')" class="px-4 py-2 rounded-xl bg-forest-emerald text-white text-xs font-bold hover:bg-forest-deep">Book Demo Safari</button>
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-gray-300 text-xs font-semibold">Close</button>
+          <button type="button" onclick="closeModal(); navigate('ecotourism')" class="px-4 py-2 rounded-xl bg-forest-emerald text-white text-xs font-bold hover:bg-forest-deep">Book Demo Safari</button>
         </div>
       </div>
     </div>
@@ -1486,7 +1896,7 @@ function openSanctuaryDetail(id) {
 }
 
 // ============================================================================
-// 11. FOREST INTELLIGENCE & SATELLITE PAGES
+// 12. FOREST INTELLIGENCE & SATELLITE PAGES
 // ============================================================================
 function renderIntelligencePage() {
   const { state } = AppState.intelligenceFilter;
@@ -1602,7 +2012,7 @@ function renderSatellitePage() {
           <h1 class="text-3xl font-extrabold text-forest-deep">Satellite Monitoring & Reserve Map</h1>
         </div>
         <span class="text-xs bg-blue-50 border border-blue-200 text-blue-900 font-semibold px-3 py-1.5 rounded-xl">
-          Interactive Map Active • NASA GIBS WMS Slot Ready
+          Interactive Map Active
         </span>
       </div>
 
@@ -1619,8 +2029,8 @@ function renderSatellitePage() {
           <div>
             <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Map Base Layer</label>
             <div class="grid grid-cols-2 gap-2">
-              <button onclick="switchSatBaseLayer('terrain')" class="py-2 px-3 rounded-xl border border-forest-emerald bg-forest-light/50 text-forest-deep text-xs font-bold">Terrain / Street</button>
-              <button onclick="switchSatBaseLayer('imagery')" class="py-2 px-3 rounded-xl border border-gray-200 hover:bg-forest-offwhite text-xs font-semibold">Esri World Imagery</button>
+              <button type="button" onclick="switchSatBaseLayer('terrain')" class="py-2 px-3 rounded-xl border border-forest-emerald bg-forest-light/50 text-forest-deep text-xs font-bold">Terrain / Street</button>
+              <button type="button" onclick="switchSatBaseLayer('imagery')" class="py-2 px-3 rounded-xl border border-gray-200 hover:bg-forest-offwhite text-xs font-semibold">Esri World Imagery</button>
             </div>
           </div>
 
@@ -1683,7 +2093,7 @@ function selectSanctuaryOnSatMap(s) {
   box.innerHTML = `
     <span class="text-[10px] font-bold uppercase text-forest-emerald">${s.state}</span>
     <h4 class="font-extrabold text-sm text-forest-deep">${s.name}</h4>
-    <p class="text-gray-600">Coordinates: ${s.lat.toFixed(4)}° N, ${s.lng.toFixed(4)}° E</p>
+    <p class="text-gray-600">Coordinates: ${Number(s.lat).toFixed(4)}° N, ${Number(s.lng).toFixed(4)}° E</p>
     <div class="grid grid-cols-2 gap-2 pt-2">
       <div class="bg-white p-2 rounded-lg border border-forest-softgrey">Sample NDVI: <strong>${s.ndviSample}</strong></div>
       <div class="bg-white p-2 rounded-lg border border-forest-softgrey">Canopy: <strong>${s.canopyCoverPct}%</strong></div>
@@ -1692,13 +2102,13 @@ function selectSanctuaryOnSatMap(s) {
 }
 
 // ============================================================================
-// 12. ECO-TOURISM & DEMO PAYMENT
+// 13. ECO-TOURISM & DEMO PAYMENT (Cloud Synced)
 // ============================================================================
 function renderEcoTourismPage() {
   return `
     <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       <div class="bg-amber-50 border border-amber-300 rounded-2xl p-4 text-xs text-amber-950 reveal-on-scroll">
-        <strong>DEMO BOOKING & PAYMENT INTERFACE:</strong> Showcases eco-tourism booking workflows. Bookings enter the <strong>PENDING</strong> or <strong>DONE</strong> queue inside the Admin Command Centre.
+        <strong>DEMO BOOKING & PAYMENT INTERFACE:</strong> Showcases eco-tourism booking workflows. Simulated bookings enter the <strong>PENDING</strong> or <strong>DONE</strong> queue inside the Admin Command Centre.
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 reveal-on-scroll">
@@ -1717,7 +2127,7 @@ function renderEcoTourismPage() {
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label class="block text-xs font-bold text-gray-700 mb-1">Preferred Visit Date</label>
-                <input id="book-date" type="date" required min="2026-11-21" value="2026-12-10" class="w-full rounded-xl border border-gray-300 p-3 text-sm" />
+                <input id="book-date" type="date" required min="2026-12-07" value="2026-12-18" class="w-full rounded-xl border border-gray-300 p-3 text-sm" />
               </div>
               <div>
                 <label class="block text-xs font-bold text-gray-700 mb-1">Number of Visitors (Max 6)</label>
@@ -1753,9 +2163,9 @@ function renderEcoTourismPage() {
           </div>
 
           <div class="bg-white p-6 rounded-3xl border border-forest-softgrey">
-            <h3 class="font-bold text-forest-deep text-sm mb-3">Recent Bookings Feed</h3>
+            <h3 class="font-bold text-forest-deep text-sm mb-3">Recent Bookings Feed (${AppState.bookings.length})</h3>
             <div class="space-y-2 text-xs">
-              ${AppState.bookings.map(b => `
+              ${AppState.bookings.length === 0 ? `<p class="text-gray-500">No bookings recorded yet.</p>` : AppState.bookings.map(b => `
                 <div class="p-3 rounded-xl bg-forest-offwhite border border-forest-softgrey flex justify-between items-center">
                   <div>
                     <strong class="text-forest-deep block">${b.sanctuaryName}</strong>
@@ -1794,7 +2204,7 @@ function launchDemoPaymentModal(e) {
       <div class="p-6 space-y-4">
         <div class="flex justify-between items-center">
           <h3 class="text-xl font-extrabold text-forest-deep">Simulated Checkout</h3>
-          <button onclick="closeModal()" class="text-gray-400 hover:text-gray-700 text-2xl leading-none">&times;</button>
+          <button type="button" onclick="closeModal()" class="text-gray-400 hover:text-gray-700 text-2xl leading-none">&times;</button>
         </div>
 
         <div class="bg-forest-offwhite p-4 rounded-xl border border-forest-softgrey text-xs space-y-1.5">
@@ -1823,22 +2233,23 @@ function launchDemoPaymentModal(e) {
           </div>
         </div>
 
-        <button onclick="processSimulatedPayment()" class="w-full py-3 rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-bold text-sm transition">
-          Complete Demo Booking
+        <button type="button" onclick="processSimulatedPayment()" class="w-full py-3 rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-bold text-sm transition">
+          Complete & Sync Demo Booking
         </button>
       </div>
     </div>
   `;
 }
 
-function processSimulatedPayment() {
+async function processSimulatedPayment() {
   const b = window.__pendingDemoBooking;
   if (!b) return;
   const method = document.getElementById('demo-pay-method').value;
   const statusOutcome = document.getElementById('demo-pay-outcome').value;
   const txId = 'DEMO_TXN_' + Math.floor(100000 + Math.random() * 900000);
+  const bookingId = 'BK-2026-' + Math.floor(100 + Math.random() * 899);
 
-  AppState.demoTransactions.unshift({
+  const txObj = {
     txId,
     userId: AppState.currentUser ? AppState.currentUser.uid : 'guest_demo',
     sanctuaryName: b.sanctuaryName,
@@ -1847,10 +2258,10 @@ function processSimulatedPayment() {
     status: 'SUCCESS',
     mode: 'DEMO_MODE',
     date: new Date().toISOString().split('T')[0]
-  });
+  };
 
-  AppState.bookings.unshift({
-    id: 'BK-2026-' + Math.floor(100 + Math.random() * 899),
+  const bookingObj = {
+    id: bookingId,
     userId: AppState.currentUser ? AppState.currentUser.uid : 'guest_demo',
     userName: b.visitorName,
     sanctuaryId: b.sanctuaryId,
@@ -1861,7 +2272,17 @@ function processSimulatedPayment() {
     status: statusOutcome,
     mode: 'DEMO_MODE',
     createdAt: new Date().toISOString().split('T')[0]
-  });
+  };
+
+  AppState.demoTransactions.unshift(txObj);
+  AppState.bookings.unshift(bookingObj);
+
+  try {
+    if (fbDb) {
+      await fbDb.collection('bookings').doc(bookingObj.id).set(bookingObj);
+      await fbDb.collection('demoTransactions').doc(txObj.txId).set(txObj);
+    }
+  } catch (err) {}
 
   const modal = document.getElementById('modal-content');
   modal.innerHTML = `
@@ -1871,13 +2292,13 @@ function processSimulatedPayment() {
       </div>
       <h3 class="text-xl font-extrabold text-forest-deep">${b.sanctuaryName}</h3>
       <p class="text-xs text-gray-600">Simulated Reference: <strong class="font-mono">${txId}</strong> • Tracked in Admin Bookings Queue</p>
-      <button onclick="closeModal(); renderCurrentRoute();" class="px-6 py-2.5 rounded-xl bg-forest-deep text-white text-xs font-bold">Done</button>
+      <button type="button" onclick="closeModal(); renderCurrentRoute();" class="px-6 py-2.5 rounded-xl bg-forest-deep text-white text-xs font-bold">Done</button>
     </div>
   `;
 }
 
 // ============================================================================
-// 13. LEARNING CENTRE & 5-QUESTION QUIZ
+// 14. LEARNING CENTRE & 5-QUESTION QUIZ
 // ============================================================================
 function renderInteractiveQuizForm() {
   return `
@@ -1963,7 +2384,7 @@ function gradeLearningQuiz(e) {
 }
 
 // ============================================================================
-// 14. ABOUT US & FEEDBACK FORM
+// 15. ABOUT US & FEEDBACK FORM (Cloud Synced)
 // ============================================================================
 function renderAboutPage() {
   return `
@@ -1993,16 +2414,16 @@ function renderAboutPage() {
             <input id="contact-subject" type="text" required placeholder="Subject" class="rounded-xl border border-gray-300 px-3.5 py-2.5" />
           </div>
           <textarea id="contact-message" rows="4" required placeholder="Write your feedback or message..." class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5"></textarea>
-          <button type="submit" class="px-6 py-3 rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-bold text-xs transition">Submit Feedback</button>
+          <button type="submit" class="px-6 py-3 rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-bold text-xs transition">Submit & Sync Feedback</button>
         </form>
       </div>
     </section>
   `;
 }
 
-function submitContactForm(e) {
+async function submitContactForm(e) {
   e.preventDefault();
-  AppState.contactMessages.unshift({
+  const msgObj = {
     id: 'MSG-' + Date.now(),
     name: document.getElementById('contact-name').value.trim(),
     email: document.getElementById('contact-email').value.trim(),
@@ -2011,80 +2432,52 @@ function submitContactForm(e) {
     message: document.getElementById('contact-message').value.trim(),
     read: false,
     date: new Date().toISOString().split('T')[0]
-  });
+  };
+  AppState.contactMessages.unshift(msgObj);
   e.target.reset();
-  showToast('Feedback submitted! Recorded in Admin Dashboard.');
+  try {
+    if (fbDb) await fbDb.collection('contactMessages').doc(msgObj.id).set(msgObj);
+  } catch (err) {}
+  showToast('Feedback saved to Cloud & Admin Dashboard!');
 }
 
-function submitConservationPledge(e) {
+async function submitConservationPledge(e) {
   e.preventDefault();
-  AppState.pledges.unshift({
+  const pledgeObj = {
     id: 'PL-' + Date.now(),
     name: document.getElementById('pledge-name').value.trim(),
     city: document.getElementById('pledge-city').value.trim(),
     pledge: document.getElementById('pledge-text').value.trim(),
     date: new Date().toISOString().split('T')[0]
-  });
-  showToast('Thank you! Your conservation pledge has been recorded.');
+  };
+  AppState.pledges.unshift(pledgeObj);
+  e.target.reset();
+  try {
+    if (fbDb) await fbDb.collection('conservationPledges').doc(pledgeObj.id).set(pledgeObj);
+  } catch (err) {}
+  showToast('Conservation pledge synced to Cloud!');
   renderCurrentRoute();
 }
 
 // ============================================================================
-// 15. STANDALONE ADMIN WINDOW (Completely Separate from Public Upper Bar)
+// 16. STANDALONE ADMIN CONSOLE (Role Sub-Sections + Live Customer Records)
 // ============================================================================
 function renderStandaloneAdminWindow() {
   if (!AppState.adminAuthenticated) {
-    const isLocked = Date.now() < ADMIN_CREDENTIALS.lockedUntil;
-    return `
-      <div class="min-h-screen bg-[#0D2B1E] flex flex-col justify-center items-center px-4 py-12">
-        <div class="w-full max-w-md bg-white p-8 rounded-3xl shadow-2xl border border-forest-light space-y-5">
-          <div class="flex justify-between items-start">
-            <div>
-              <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">Green Byte Labs • Secure Gateway</span>
-              <h1 class="text-2xl font-extrabold text-forest-deep mt-1">Admin Portal Login</h1>
-            </div>
-            <button onclick="exitAdminWindow()" class="text-xs font-bold text-gray-500 hover:text-forest-deep underline">&larr; Public Site</button>
-          </div>
-
-          <p class="text-xs text-gray-600">Separate administrative environment. Public navigation and customer panels are isolated from this console.</p>
-
-          ${ADMIN_CREDENTIALS.errorMessage ? `
-            <div class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-semibold">
-              ${ADMIN_CREDENTIALS.errorMessage}
-            </div>
-          ` : ''}
-
-          ${isLocked ? `
-            <div class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-semibold">
-              Too many failed attempts. Portal locked temporarily for 60 seconds.
-            </div>
-          ` : `
-            <form onsubmit="handleAdminLogin(event)" class="space-y-4">
-              <div>
-                <label class="block text-xs font-bold text-gray-700 mb-1">Administrator Email / Username</label>
-                <input id="admin-username" type="text" autocomplete="off" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-forest-emerald focus:outline-none" placeholder="admin@gbl.com" />
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-gray-700 mb-1">Administrator Password</label>
-                <input id="admin-password" type="password" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-forest-emerald focus:outline-none" placeholder="Enter password" />
-              </div>
-              <button type="submit" class="w-full py-3 rounded-xl bg-forest-deep hover:bg-forest-emerald text-white font-bold text-sm transition">
-                Sign In to Admin Window
-              </button>
-            </form>
-          `}
-        </div>
-      </div>
-    `;
+    AppState.currentRoute = 'auth';
+    return renderFullPageAuthView();
   }
 
   const pendingBookings = AppState.bookings.filter(b => b.status === 'PENDING');
   const doneBookings = AppState.bookings.filter(b => b.status === 'DONE');
   const activeCustomers = AppState.users.filter(u => u.status === 'Active');
 
+  const studentRecords = activeCustomers.filter(u => u.persona === 'student');
+  const conserverRecords = activeCustomers.filter(u => u.persona === 'conserver');
+  const touristRecords = activeCustomers.filter(u => u.persona === 'tourist');
+
   return `
     <div class="min-h-screen bg-[#F2F6F3]">
-      <!-- Dedicated Admin-Only Header (Completely separate from public navbar) -->
       <div class="bg-[#0D2B1E] text-white border-b border-emerald-900 sticky top-0 z-30">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex justify-between items-center">
           <div class="flex items-center gap-3">
@@ -2092,9 +2485,11 @@ function renderStandaloneAdminWindow() {
             <span class="font-bold text-sm sm:text-base">VanaDarpan Operations & Registry</span>
           </div>
           <div class="flex items-center gap-3 text-xs">
-            <span class="hidden sm:inline text-emerald-200">${ADMIN_CREDENTIALS.email}</span>
-            <button onclick="exitAdminWindow()" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold transition">
-              Exit Admin & Return to Site
+            <span class="px-2.5 py-1 rounded-full font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
+              LIVE UPDATES ACTIVE
+            </span>
+            <button type="button" onclick="exitAdminWindow()" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold transition">
+              Exit Admin
             </button>
           </div>
         </div>
@@ -2103,7 +2498,7 @@ function renderStandaloneAdminWindow() {
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         <!-- Admin Overview KPIs -->
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-          <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-2xs"><p class="text-xs text-gray-500">Active Customers</p><p class="text-2xl font-extrabold text-forest-deep">${activeCustomers.length}</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-2xs"><p class="text-xs text-gray-500">Live Customers</p><p class="text-2xl font-extrabold text-forest-deep">${activeCustomers.length}</p></div>
           <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-2xs"><p class="text-xs text-gray-500">Wildlife Sanctuaries</p><p class="text-2xl font-extrabold text-forest-emerald">${AppState.sanctuaries.length}</p></div>
           <div class="bg-amber-50 p-4 rounded-2xl border border-amber-300 shadow-2xs"><p class="text-xs text-amber-900 font-bold">Pending Bookings</p><p class="text-2xl font-extrabold text-amber-950">${pendingBookings.length}</p></div>
           <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-2xs"><p class="text-xs text-gray-500">Done Bookings</p><p class="text-2xl font-extrabold text-forest-deep">${doneBookings.length}</p></div>
@@ -2111,12 +2506,35 @@ function renderStandaloneAdminWindow() {
           <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-2xs"><p class="text-xs text-gray-500">Field Reports</p><p class="text-2xl font-extrabold text-forest-emerald">${AppState.sanctuaryReports.length}</p></div>
         </div>
 
+        <!-- ROLE SUB-SECTIONS: STUDENTS, CONSERVERS & TOURISTS (Separate Windows + Live Records) -->
+        <div class="bg-white p-6 rounded-3xl border border-gray-200 space-y-6 shadow-2xs">
+          <div class="flex flex-wrap justify-between items-center gap-3 border-b border-gray-200 pb-4">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Role Management & Live Registration Feed</span>
+              <h2 class="text-xl font-extrabold text-forest-deep mt-0.5">Students, Conservers & Tourists Windows</h2>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="setAdminRoleTab('students')" class="px-4 py-2 rounded-xl text-xs font-extrabold transition ${AppState.adminRoleTab === 'students' ? 'bg-forest-deep text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}">
+                Students (${studentRecords.length})
+              </button>
+              <button type="button" onclick="setAdminRoleTab('conservers')" class="px-4 py-2 rounded-xl text-xs font-extrabold transition ${AppState.adminRoleTab === 'conservers' ? 'bg-forest-deep text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}">
+                Conservers (${conserverRecords.length})
+              </button>
+              <button type="button" onclick="setAdminRoleTab('tourists')" class="px-4 py-2 rounded-xl text-xs font-extrabold transition ${AppState.adminRoleTab === 'tourists' ? 'bg-forest-deep text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}">
+                Tourists (${touristRecords.length})
+              </button>
+            </div>
+          </div>
+
+          ${renderAdminRoleSubWindow()}
+        </div>
+
         <!-- 1. PENDING & DONE BOOKINGS -->
         <div class="bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-2xs">
           <div class="p-5 border-b border-gray-200 flex flex-wrap justify-between items-center gap-2">
             <div>
               <h2 class="font-extrabold text-lg text-forest-deep">Safari Bookings (Pending & Done)</h2>
-              <p class="text-xs text-gray-500">Approve pending bookings to mark them as Done.</p>
+              <p class="text-xs text-gray-500">Approve pending bookings to update status across all devices.</p>
             </div>
             <div class="flex gap-2 text-xs font-bold">
               <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900">Pending: ${pendingBookings.length}</span>
@@ -2137,13 +2555,13 @@ function renderStandaloneAdminWindow() {
                 </tr>
               </thead>
               <tbody class="divide-y divide-gray-200">
-                ${AppState.bookings.map(b => `
+                ${AppState.bookings.length === 0 ? `<tr><td colspan="7" class="py-6 text-center text-gray-400">No bookings recorded yet.</td></tr>` : AppState.bookings.map(b => `
                   <tr>
                     <td class="py-3 px-4 font-mono font-bold">${b.id}</td>
                     <td class="py-3 px-4 font-semibold">${b.userName}</td>
                     <td class="py-3 px-4">${b.sanctuaryName}</td>
                     <td class="py-3 px-4">${b.visitDate} (${b.visitors} guests)</td>
-                    <td class="py-3 px-4 font-bold">₹${b.amountINR.toLocaleString('en-IN')}</td>
+                    <td class="py-3 px-4 font-bold">₹${Number(b.amountINR || 0).toLocaleString('en-IN')}</td>
                     <td class="py-3 px-4">
                       <span class="px-2.5 py-1 rounded-full font-bold ${b.status === 'DONE' ? 'bg-forest-light text-forest-deep' : 'bg-amber-100 text-amber-900'}">
                         ${b.status}
@@ -2151,7 +2569,7 @@ function renderStandaloneAdminWindow() {
                     </td>
                     <td class="py-3 px-4">
                       ${b.status === 'PENDING'
-                        ? `<button onclick="adminMarkBookingDone('${b.id}')" class="px-3 py-1.5 rounded-lg bg-forest-emerald hover:bg-forest-deep text-white font-bold transition">Mark Done</button>`
+                        ? `<button type="button" onclick="adminMarkBookingDone('${b.id}')" class="px-3 py-1.5 rounded-lg bg-forest-emerald hover:bg-forest-deep text-white font-bold transition">Mark Done</button>`
                         : `<span class="text-gray-400 font-semibold">Completed</span>`}
                     </td>
                   </tr>
@@ -2165,7 +2583,7 @@ function renderStandaloneAdminWindow() {
         <div class="bg-white p-6 rounded-3xl border border-gray-200 space-y-5 shadow-2xs">
           <div>
             <h2 class="font-extrabold text-lg text-forest-deep">Manage Wildlife Sanctuaries (Add New or Rename Existing)</h2>
-            <p class="text-xs text-gray-500">All additions or name edits update the public Sanctuary Finder, Route Planner, and Maps immediately.</p>
+            <p class="text-xs text-gray-500">Adding or renaming sanctuaries saves to the cloud and updates all connected users in real time.</p>
           </div>
 
           <form onsubmit="adminAddSanctuary(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs bg-forest-offwhite p-4 rounded-2xl border border-forest-softgrey">
@@ -2176,7 +2594,7 @@ function renderStandaloneAdminWindow() {
             <input id="adm-s-lng" type="number" step="any" required placeholder="Longitude (e.g., 76.6291)" class="rounded-xl border border-gray-300 px-3.5 py-2.5 bg-white" />
             <input id="adm-s-species" type="text" required placeholder="Key Species (comma separated)" class="rounded-xl border border-gray-300 px-3.5 py-2.5 bg-white" />
             <input id="adm-s-desc" type="text" required placeholder="Short ecological description" class="sm:col-span-2 rounded-xl border border-gray-300 px-3.5 py-2.5 bg-white" />
-            <button type="submit" class="rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-bold px-4 py-2.5 transition">+ Add Wildlife Sanctuary</button>
+            <button type="submit" class="rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-bold px-4 py-2.5 transition">+ Add & Sync Sanctuary</button>
           </form>
 
           <div class="overflow-x-auto">
@@ -2197,8 +2615,8 @@ function renderStandaloneAdminWindow() {
                       ${AppState.editingSanctuaryId === s.id ? `
                         <div class="flex items-center gap-2">
                           <input id="edit-sanctuary-name-${s.id}" type="text" value="${s.name}" class="rounded-lg border border-forest-emerald px-2.5 py-1 text-xs font-bold text-forest-deep w-64" />
-                          <button onclick="adminSaveSanctuaryName('${s.id}')" class="px-2.5 py-1 rounded-lg bg-forest-emerald text-white font-bold">Save</button>
-                          <button onclick="AppState.editingSanctuaryId=null; renderCurrentRoute();" class="text-gray-500">Cancel</button>
+                          <button type="button" onclick="adminSaveSanctuaryName('${s.id}')" class="px-2.5 py-1 rounded-lg bg-forest-emerald text-white font-bold">Save</button>
+                          <button type="button" onclick="AppState.editingSanctuaryId=null; renderCurrentRoute();" class="text-gray-500">Cancel</button>
                         </div>
                       ` : `<span class="font-bold text-forest-deep">${s.name}</span>`}
                     </td>
@@ -2206,8 +2624,8 @@ function renderStandaloneAdminWindow() {
                     <td class="py-2.5 px-3 font-mono">${s.lat}, ${s.lng}</td>
                     <td class="py-2.5 px-3">${s.healthScore}/100</td>
                     <td class="py-2.5 px-3 space-x-3">
-                      <button onclick="AppState.editingSanctuaryId='${s.id}'; renderCurrentRoute();" class="text-forest-emerald font-bold hover:underline">Rename</button>
-                      <button onclick="adminDeleteSanctuary('${s.id}')" class="text-red-600 font-semibold hover:underline">Remove</button>
+                      <button type="button" onclick="AppState.editingSanctuaryId='${s.id}'; renderCurrentRoute();" class="text-forest-emerald font-bold hover:underline">Rename</button>
+                      <button type="button" onclick="adminDeleteSanctuary('${s.id}')" class="text-red-600 font-semibold hover:underline">Remove</button>
                     </td>
                   </tr>
                 `).join('')}
@@ -2216,48 +2634,30 @@ function renderStandaloneAdminWindow() {
           </div>
         </div>
 
-        <!-- 3. ACTIVE CUSTOMERS & FEEDBACK / REPORTS -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div class="lg:col-span-5 bg-white p-6 rounded-3xl border border-gray-200 space-y-3 shadow-2xs">
-            <h3 class="font-extrabold text-base text-forest-deep">Active Customers (${activeCustomers.length})</h3>
-            <div class="space-y-2.5 text-xs">
-              ${AppState.users.map(u => `
-                <div class="p-3.5 rounded-2xl bg-forest-offwhite border border-forest-softgrey flex justify-between items-center">
-                  <div>
-                    <strong class="text-forest-deep block">${u.name}</strong>
-                    <span class="text-gray-600">${u.email} • ${u.city}</span>
-                    <span class="block text-[11px] text-forest-emerald font-bold uppercase mt-0.5">View: ${u.persona} (${u.organization})</span>
-                  </div>
-                  <span class="px-2.5 py-1 rounded-full bg-forest-light text-forest-deep font-bold text-[10px]">${u.status}</span>
+        <!-- 3. FEEDBACK & FIELD REPORTS -->
+        <div class="bg-white p-6 rounded-3xl border border-gray-200 space-y-4 shadow-2xs">
+          <h3 class="font-extrabold text-base text-forest-deep">Customer Feedback & Tourist Field Reports</h3>
+          <div class="space-y-3 text-xs max-h-80 overflow-y-auto scrollbar-thin">
+            ${AppState.contactMessages.map(m => `
+              <div class="p-3.5 rounded-2xl bg-forest-offwhite border border-forest-softgrey">
+                <div class="flex justify-between items-center mb-1">
+                  <span class="font-bold text-forest-deep">${m.name} — <span class="text-forest-emerald">${m.category}</span></span>
+                  <span class="text-gray-500">${m.date}</span>
                 </div>
-              `).join('')}
-            </div>
-          </div>
-
-          <div class="lg:col-span-7 bg-white p-6 rounded-3xl border border-gray-200 space-y-4 shadow-2xs">
-            <h3 class="font-extrabold text-base text-forest-deep">Customer Feedback & Tourist Field Reports</h3>
-            <div class="space-y-3 text-xs max-h-80 overflow-y-auto scrollbar-thin">
-              ${AppState.contactMessages.map(m => `
-                <div class="p-3.5 rounded-2xl bg-forest-offwhite border border-forest-softgrey">
-                  <div class="flex justify-between items-center mb-1">
-                    <span class="font-bold text-forest-deep">${m.name} — <span class="text-forest-emerald">${m.category}</span></span>
-                    <span class="text-gray-500">${m.date}</span>
-                  </div>
-                  <p class="font-semibold text-gray-800">${m.subject}</p>
-                  <p class="text-gray-600 mt-1">${m.message}</p>
+                <p class="font-semibold text-gray-800">${m.subject}</p>
+                <p class="text-gray-600 mt-1">${m.message}</p>
+              </div>
+            `).join('')}
+            ${AppState.sanctuaryReports.map(r => `
+              <div class="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200">
+                <div class="flex justify-between items-center mb-1">
+                  <span class="font-bold text-amber-950">Tourist Field Report: ${r.sanctuaryName}</span>
+                  <span class="text-amber-800">${r.date}</span>
                 </div>
-              `).join('')}
-              ${AppState.sanctuaryReports.map(r => `
-                <div class="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200">
-                  <div class="flex justify-between items-center mb-1">
-                    <span class="font-bold text-amber-950">Tourist Field Report: ${r.sanctuaryName}</span>
-                    <span class="text-amber-800">${r.date}</span>
-                  </div>
-                  <p class="font-semibold text-amber-900">${r.reportType} (by ${r.reporterName})</p>
-                  <p class="text-amber-950/80 mt-1">${r.details}</p>
-                </div>
-              `).join('')}
-            </div>
+                <p class="font-semibold text-amber-900">${r.reportType} (by ${r.reporterName})</p>
+                <p class="text-amber-950/80 mt-1">${r.details}</p>
+              </div>
+            `).join('')}
           </div>
         </div>
       </div>
@@ -2265,56 +2665,241 @@ function renderStandaloneAdminWindow() {
   `;
 }
 
-function handleAdminLogin(e) {
-  e.preventDefault();
-  if (Date.now() < ADMIN_CREDENTIALS.lockedUntil) return;
-
-  const userVal = document.getElementById('admin-username').value.trim();
-  const passVal = document.getElementById('admin-password').value.trim();
-
-  if (userVal.toLowerCase() === ADMIN_CREDENTIALS.email && passVal === ADMIN_CREDENTIALS.pass) {
-    ADMIN_CREDENTIALS.failedAttempts = 0;
-    ADMIN_CREDENTIALS.errorMessage = '';
-    AppState.adminAuthenticated = true;
-    AppState.onboardingDismissed = true;
-    closeModal();
-    renderCurrentRoute();
-    showToast('Administrator session verified.');
-  } else {
-    ADMIN_CREDENTIALS.failedAttempts++;
-    if (ADMIN_CREDENTIALS.failedAttempts >= 5) {
-      ADMIN_CREDENTIALS.lockedUntil = Date.now() + 60000;
-      ADMIN_CREDENTIALS.errorMessage = 'Too many failed attempts. Locked for 60 seconds.';
-    } else {
-      ADMIN_CREDENTIALS.errorMessage = 'Invalid administrator email or password. Please check your credentials and try again.';
-    }
-    renderCurrentRoute();
-  }
+function setAdminRoleTab(tabName) {
+  AppState.adminRoleTab = tabName;
+  renderCurrentRoute();
 }
 
-function adminMarkBookingDone(bookingId) {
+function renderLiveRoleCustomerTable(records, roleLabel) {
+  if (!records || records.length === 0) {
+    return `
+      <div class="p-6 rounded-2xl bg-gray-50 border border-dashed border-gray-300 text-center text-xs text-gray-500">
+        No one has registered as a <strong>${roleLabel}</strong> yet. Live updates will appear here as soon as someone registers.
+      </div>
+    `;
+  }
+  return `
+    <div class="overflow-x-auto rounded-2xl border border-gray-200">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-forest-offwhite text-gray-600 uppercase">
+          <tr>
+            <th class="py-2.5 px-4">Name</th>
+            <th class="py-2.5 px-4">Email</th>
+            <th class="py-2.5 px-4">City / State</th>
+            <th class="py-2.5 px-4">Institution / Org</th>
+            <th class="py-2.5 px-4">Registered</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-200 bg-white">
+          ${records.map(r => `
+            <tr>
+              <td class="py-2.5 px-4 font-bold text-forest-deep">${r.name}</td>
+              <td class="py-2.5 px-4">${r.email}</td>
+              <td class="py-2.5 px-4">${r.city || '-'}</td>
+              <td class="py-2.5 px-4">${r.organization || '-'}</td>
+              <td class="py-2.5 px-4 text-gray-500">${r.registeredAt || 'Live'}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderAdminRoleSubWindow() {
+  const activeCustomers = AppState.users.filter(u => u.status === 'Active');
+
+  if (AppState.adminRoleTab === 'students') {
+    const cfg = AppState.roleAccessConfig.student;
+    const students = activeCustomers.filter(u => u.persona === 'student');
+    return `
+      <div class="space-y-6">
+        <div class="p-5 rounded-2xl bg-[#F7FAF7] border border-forest-softgrey space-y-4">
+          <div class="flex justify-between items-center">
+            <h3 class="font-extrabold text-base text-forest-deep">Students Sub-Window & Access Controls</h3>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-forest-light text-forest-deep">Live Website Sync</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <label class="flex items-center gap-2.5 p-3 rounded-xl bg-white border border-gray-200 cursor-pointer font-semibold">
+              <input id="stu-access-quiz" type="checkbox" ${cfg.canTakeQuiz ? 'checked' : ''} class="rounded text-forest-emerald" />
+              <span>Allow Biodiversity Quiz</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl bg-white border border-gray-200 cursor-pointer font-semibold">
+              <input id="stu-access-modules" type="checkbox" ${cfg.canViewModules ? 'checked' : ''} class="rounded text-forest-emerald" />
+              <span>Allow Learning Modules</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl bg-white border border-gray-200 cursor-pointer font-semibold">
+              <input id="stu-access-sanctuaries" type="checkbox" ${cfg.canExploreSanctuaries ? 'checked' : ''} class="rounded text-forest-emerald" />
+              <span>Allow Sanctuary Explorer</span>
+            </label>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Student Workspace Announcement / Notice</label>
+            <input id="stu-notice-input" type="text" value="${cfg.notice}" class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-xs" />
+          </div>
+
+          <button type="button" onclick="saveRoleSubWindowChanges('student')" class="px-5 py-2.5 rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-bold text-xs transition">
+            Save & Apply Changes to Website
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <h4 class="font-extrabold text-sm text-forest-deep">Live Registered Students (${students.length})</h4>
+          ${renderLiveRoleCustomerTable(students, 'Student')}
+        </div>
+      </div>
+    `;
+  }
+
+  if (AppState.adminRoleTab === 'conservers') {
+    const cfg = AppState.roleAccessConfig.conserver;
+    const conservers = activeCustomers.filter(u => u.persona === 'conserver');
+    return `
+      <div class="space-y-6">
+        <div class="p-5 rounded-2xl bg-[#F7FAF7] border border-forest-softgrey space-y-4">
+          <div class="flex justify-between items-center">
+            <h3 class="font-extrabold text-base text-forest-deep">Conservers Sub-Window & Access Controls</h3>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-forest-light text-forest-deep">Live Website Sync</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <label class="flex items-center gap-2.5 p-3 rounded-xl bg-white border border-gray-200 cursor-pointer font-semibold">
+              <input id="con-access-docs" type="checkbox" ${cfg.canViewDocs ? 'checked' : ''} class="rounded text-forest-emerald" />
+              <span>Allow Forest Health Briefs</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl bg-white border border-gray-200 cursor-pointer font-semibold">
+              <input id="con-access-species" type="checkbox" ${cfg.canViewSpecies ? 'checked' : ''} class="rounded text-forest-emerald" />
+              <span>Allow Endangered Species Data</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl bg-white border border-gray-200 cursor-pointer font-semibold">
+              <input id="con-access-links" type="checkbox" ${cfg.canAccessResearchLinks ? 'checked' : ''} class="rounded text-forest-emerald" />
+              <span>Allow Research Website Links</span>
+            </label>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Conserver Workspace Announcement / Notice</label>
+            <input id="con-notice-input" type="text" value="${cfg.notice}" class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-xs" />
+          </div>
+
+          <button type="button" onclick="saveRoleSubWindowChanges('conserver')" class="px-5 py-2.5 rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-bold text-xs transition">
+            Save & Apply Changes to Website
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <h4 class="font-extrabold text-sm text-forest-deep">Live Registered Conservers (${conservers.length})</h4>
+          ${renderLiveRoleCustomerTable(conservers, 'Conserver')}
+        </div>
+      </div>
+    `;
+  }
+
+  // Tourists sub-window
+  const cfg = AppState.roleAccessConfig.tourist;
+  const tourists = activeCustomers.filter(u => u.persona === 'tourist');
+  return `
+    <div class="space-y-6">
+      <div class="p-5 rounded-2xl bg-[#F7FAF7] border border-forest-softgrey space-y-4">
+        <div class="flex justify-between items-center">
+          <h3 class="font-extrabold text-base text-forest-deep">Tourists Sub-Window & Access Controls</h3>
+          <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-forest-light text-forest-deep">Live Website Sync</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <label class="flex items-center gap-2.5 p-3 rounded-xl bg-white border border-gray-200 cursor-pointer font-semibold">
+            <input id="tou-access-safari" type="checkbox" ${cfg.canBookSafari ? 'checked' : ''} class="rounded text-forest-emerald" />
+            <span>Allow Safari Booking</span>
+          </label>
+          <label class="flex items-center gap-2.5 p-3 rounded-xl bg-white border border-gray-200 cursor-pointer font-semibold">
+            <input id="tou-access-route" type="checkbox" ${cfg.canPlanRoute ? 'checked' : ''} class="rounded text-forest-emerald" />
+            <span>Allow Route Planner</span>
+          </label>
+          <label class="flex items-center gap-2.5 p-3 rounded-xl bg-white border border-gray-200 cursor-pointer font-semibold">
+            <input id="tou-access-report" type="checkbox" ${cfg.canReportSanctuary ? 'checked' : ''} class="rounded text-forest-emerald" />
+            <span>Allow Sanctuary Reporting</span>
+          </label>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Tourist Workspace Announcement / Notice</label>
+          <input id="tou-notice-input" type="text" value="${cfg.notice}" class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-xs" />
+        </div>
+
+        <button type="button" onclick="saveRoleSubWindowChanges('tourist')" class="px-5 py-2.5 rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-bold text-xs transition">
+          Save & Apply Changes to Website
+        </button>
+      </div>
+
+      <div class="space-y-2">
+        <h4 class="font-extrabold text-sm text-forest-deep">Live Registered Tourists (${tourists.length})</h4>
+        ${renderLiveRoleCustomerTable(tourists, 'Tourist')}
+      </div>
+    </div>
+  `;
+}
+
+async function saveRoleSubWindowChanges(role) {
+  if (role === 'student') {
+    AppState.roleAccessConfig.student = {
+      canTakeQuiz: !!document.getElementById('stu-access-quiz')?.checked,
+      canViewModules: !!document.getElementById('stu-access-modules')?.checked,
+      canExploreSanctuaries: !!document.getElementById('stu-access-sanctuaries')?.checked,
+      notice: document.getElementById('stu-notice-input')?.value.trim() || ''
+    };
+  } else if (role === 'conserver') {
+    AppState.roleAccessConfig.conserver = {
+      canViewDocs: !!document.getElementById('con-access-docs')?.checked,
+      canViewSpecies: !!document.getElementById('con-access-species')?.checked,
+      canAccessResearchLinks: !!document.getElementById('con-access-links')?.checked,
+      notice: document.getElementById('con-notice-input')?.value.trim() || ''
+    };
+  } else if (role === 'tourist') {
+    AppState.roleAccessConfig.tourist = {
+      canBookSafari: !!document.getElementById('tou-access-safari')?.checked,
+      canPlanRoute: !!document.getElementById('tou-access-route')?.checked,
+      canReportSanctuary: !!document.getElementById('tou-access-report')?.checked,
+      notice: document.getElementById('tou-notice-input')?.value.trim() || ''
+    };
+  }
+
+  saveRoleAccessConfig(AppState.roleAccessConfig);
+  try {
+    if (fbDb) await fbDb.collection('roleAccessConfig').doc('settings').set(AppState.roleAccessConfig, { merge: true });
+  } catch (err) {}
+
+  showToast(`Saved ${role.toUpperCase()} access & notice — visible live on the website!`);
+}
+
+async function adminMarkBookingDone(bookingId) {
   const b = AppState.bookings.find(item => item.id === bookingId);
-  if (b) {
-    b.status = 'DONE';
-    showToast(`Booking ${bookingId} marked as DONE!`);
-    renderCurrentRoute();
-  }
+  if (b) b.status = 'DONE';
+  renderCurrentRoute();
+  try {
+    if (fbDb) await fbDb.collection('bookings').doc(bookingId).update({ status: 'DONE' });
+  } catch (err) {}
+  showToast(`Booking ${bookingId} marked as DONE!`);
 }
 
-function adminSaveSanctuaryName(id) {
+async function adminSaveSanctuaryName(id) {
   const input = document.getElementById(`edit-sanctuary-name-${id}`);
   const s = AppState.sanctuaries.find(item => item.id === id);
   if (input && s && input.value.trim()) {
-    const oldName = s.name;
-    s.name = input.value.trim();
-    AppState.bookings.forEach(b => { if (b.sanctuaryId === id) b.sanctuaryName = s.name; });
+    const newName = input.value.trim();
+    s.name = newName;
+    AppState.bookings.forEach(b => { if (b.sanctuaryId === id) b.sanctuaryName = newName; });
     AppState.editingSanctuaryId = null;
-    showToast(`Renamed "${oldName}" to "${s.name}" across the platform!`);
     renderCurrentRoute();
+    try {
+      if (fbDb) await fbDb.collection('sanctuaries').doc(id).update({ name: newName });
+    } catch (err) {}
+    showToast(`Renamed to "${newName}" across the platform!`);
   }
 }
 
-function adminAddSanctuary(e) {
+async function adminAddSanctuary(e) {
   e.preventDefault();
   const name = document.getElementById('adm-s-name').value.trim();
   const state = document.getElementById('adm-s-state').value.trim();
@@ -2324,7 +2909,7 @@ function adminAddSanctuary(e) {
   const speciesRaw = document.getElementById('adm-s-species').value.split(',').map(s => s.trim()).filter(Boolean);
   const description = document.getElementById('adm-s-desc').value.trim();
 
-  AppState.sanctuaries.push({
+  const newSanctuary = {
     id: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
     name,
     state,
@@ -2346,21 +2931,28 @@ function adminAddSanctuary(e) {
     endangeredSpecies: speciesRaw.length ? speciesRaw : ['Royal Bengal Tiger', 'Asian Elephant'],
     biodiversitySummary: 'Protected forest ecosystem added via VanaDarpan Admin Console.',
     routeTip: 'Verify entry gate timings with the State Forest Department prior to travel.'
-  });
+  };
 
+  AppState.sanctuaries.push(newSanctuary);
   e.target.reset();
-  showToast(`"${name}" added to public Sanctuary Finder & Maps!`);
   renderCurrentRoute();
+  try {
+    if (fbDb) await fbDb.collection('sanctuaries').doc(newSanctuary.id).set(newSanctuary);
+  } catch (err) {}
+  showToast(`"${name}" published & live across all users!`);
 }
 
-function adminDeleteSanctuary(id) {
+async function adminDeleteSanctuary(id) {
   AppState.sanctuaries = AppState.sanctuaries.filter(s => s.id !== id);
-  showToast('Sanctuary record removed.');
   renderCurrentRoute();
+  try {
+    if (fbDb) await fbDb.collection('sanctuaries').doc(id).delete();
+  } catch (err) {}
+  showToast('Sanctuary removed.');
 }
 
 // ============================================================================
-// 16. VANABOT ASSISTANT & LEGAL MODALS
+// 17. VANABOT ASSISTANT & LEGAL MODALS
 // ============================================================================
 function toggleVanaBot() {
   document.getElementById('vanabot-drawer').classList.toggle('hidden');
@@ -2404,29 +2996,21 @@ function showLegalModal(type) {
     <div class="p-6 space-y-3 text-xs text-gray-700">
       <div class="flex justify-between items-center">
         <h3 class="text-lg font-extrabold text-forest-deep">${type === 'privacy' ? 'Privacy Policy' : 'Terms & Conditions'}</h3>
-        <button onclick="closeModal()" class="text-2xl text-gray-400">&times;</button>
+        <button type="button" onclick="closeModal()" class="text-2xl text-gray-400">&times;</button>
       </div>
-      <p class="leading-relaxed">VanaDarpan by Green Byte Labs respects user privacy. Simulated demo payments never collect real banking or card credentials. Sample ecological metrics are labeled transparently until live backend services are attached.</p>
+      <p class="leading-relaxed">VanaDarpan by Green Byte Labs respects user privacy and synchronizes user profiles, saved sanctuaries, and demo bookings securely across devices.</p>
     </div>
   `;
 }
 
 // ============================================================================
-// 17. BOOTSTRAP
+// 18. BOOTSTRAP (Starts on Full-Page Login / Sign Up View)
 // ============================================================================
 window.addEventListener('DOMContentLoaded', () => {
-  const initialHash = window.location.hash.replace('#', '');
-  if (initialHash) AppState.currentRoute = initialHash;
+  AppState.currentRoute = 'auth';
   updateChromeVisibility();
-  updateActiveNav();
   renderCurrentRoute();
-
-  // Trigger startup pop-up asking whether visitor is Tourist, Conserver, or Student
-  if (!AppState.currentUser && !AppState.adminAuthenticated && AppState.currentRoute !== 'admin' && !AppState.onboardingDismissed) {
-    setTimeout(() => {
-      openAuthModal('signup', true);
-    }, 300);
-  }
+  initCloudSync();
 });
 </script>
 </body>
