@@ -10,11 +10,6 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <!-- Firebase Compat SDKs (vanadarpan-new) -->
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-
   <script>
     tailwind.config = {
       theme: {
@@ -155,6 +150,31 @@
           <p class="text-xs text-forest-light/75 leading-relaxed">
             Discover Forests. Understand Nature. Protect Tomorrow.
           </p>
+
+          <!-- Circular Social Icons (Instagram, YouTube, Facebook — X excluded) -->
+          <div class="flex items-center gap-3 mt-4">
+            <a href="https://www.instagram.com/araadhyasetia/?hl=en" target="_blank" rel="noopener noreferrer" aria-label="Instagram"
+              class="w-10 h-10 rounded-full border border-forest-light/35 bg-white/5 hover:bg-forest-emerald hover:border-forest-emerald text-white flex items-center justify-center transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="3" y="3" width="18" height="18" rx="5" ry="5"></rect>
+                <circle cx="12" cy="12" r="4"></circle>
+                <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"></circle>
+              </svg>
+            </a>
+
+            <a href="https://youtube.com/@araadhyasetia?si=pdXGoh4aHtYE8SyF" target="_blank" rel="noopener noreferrer" aria-label="YouTube"
+              class="w-10 h-10 rounded-full border border-forest-light/35 bg-white/5 hover:bg-forest-emerald hover:border-forest-emerald text-white flex items-center justify-center transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="2.5" y="5.5" width="19" height="13" rx="3.5" ry="3.5"></rect>
+                <polygon points="10.5,9.2 15,12 10.5,14.8" fill="currentColor" stroke="none"></polygon>
+              </svg>
+            </a>
+
+            <a href="https://www.facebook.com" target="_blank" rel="noopener noreferrer" aria-label="Facebook"
+              class="w-10 h-10 rounded-full border border-forest-light/35 bg-white/5 hover:bg-forest-emerald hover:border-forest-emerald text-white flex items-center justify-center transition">
+              <span class="w-5 h-5 rounded-full bg-forest-light/90 text-forest-deep font-extrabold text-xs flex items-center justify-center leading-none">f</span>
+            </a>
+          </div>
         </div>
 
         <div>
@@ -193,7 +213,7 @@
 
 <script>
 // ============================================================================
-// 1. UNIFIED ADMIN CREDENTIALS & FIREBASE CLOUD INITIALIZATION (vanadarpan-new)
+// 1. UNIFIED ADMIN CREDENTIALS & LOCAL STORAGE PERSISTENCE
 // ============================================================================
 const ADMIN_CREDENTIALS = {
   email: 'admin@gbl.com',
@@ -202,30 +222,6 @@ const ADMIN_CREDENTIALS = {
   lockedUntil: 0,
   errorMessage: ''
 };
-
-const firebaseConfig = {
-  apiKey: "AIzaSyA8Xa_7GZVE6ocM24qS2JJ8ACOm0f5Tfyg",
-  authDomain: "vanadarpan-new.firebaseapp.com",
-  projectId: "vanadarpan-new",
-  storageBucket: "vanadarpan-new.firebasestorage.app",
-  messagingSenderId: "129268630531",
-  appId: "1:129268630531:web:8bd94e3772aad444dffa36",
-  measurementId: "G-FPXQQQSDTH"
-};
-
-let fbApp = null;
-let fbAuth = null;
-let fbDb = null;
-
-try {
-  if (typeof firebase !== 'undefined') {
-    fbApp = firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
-    fbAuth = firebase.auth();
-    fbDb = firebase.firestore();
-  }
-} catch (e) {
-  console.warn('Firebase SDK init warning:', e);
-}
 
 const STORAGE_KEYS = {
   PROFILES: 'vanadarpan_registered_profiles_v1',
@@ -317,9 +313,9 @@ const AppState = {
   authMode: 'login',   // 'login' | 'signup' | 'forgot'
   authError: '',
   currentUser: null,
+  isGuestSession: false,
   adminAuthenticated: false,
   adminRoleTab: 'students', // 'students' | 'conservers' | 'tourists'
-  cloudConnected: false,
   compareIds: [],
   selectedSanctuaryFilter: { search: '', state: 'ALL', category: 'ALL' },
   intelligenceFilter: { state: 'ALL', period: '2026' },
@@ -526,85 +522,18 @@ function mergeRegisteredUser(profile) {
 }
 
 // ============================================================================
-// 3. CLOUD FIRESTORE REAL-TIME SYNC ENGINE
-// ============================================================================
-async function initCloudSync() {
-  if (!fbDb) return;
-  try {
-    const snap = await fbDb.collection('sanctuaries').get();
-    if (snap.empty) {
-      for (const s of AppState.sanctuaries) {
-        await fbDb.collection('sanctuaries').doc(s.id).set(s);
-      }
-    }
-    AppState.cloudConnected = true;
-
-    fbDb.collection('sanctuaries').onSnapshot((snapshot) => {
-      if (!snapshot.empty) {
-        AppState.sanctuaries = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-        if (['home', 'sanctuaries', 'intelligence', 'ecotourism', 'admin'].includes(AppState.currentRoute)) {
-          renderCurrentRoute();
-        }
-      }
-    });
-
-    fbDb.collection('users').onSnapshot((snapshot) => {
-      const cloudUsers = snapshot.docs.map(d => ({ uid: d.id, ...d.data() }));
-      if (cloudUsers.length > 0) {
-        AppState.users = cloudUsers;
-        savePersistedProfiles(AppState.users);
-        if (AppState.currentRoute === 'admin') renderCurrentRoute();
-      }
-    });
-
-    fbDb.collection('bookings').onSnapshot((snapshot) => {
-      if (!snapshot.empty) {
-        AppState.bookings = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-        if (['ecotourism', 'dashboard', 'admin'].includes(AppState.currentRoute)) renderCurrentRoute();
-      }
-    });
-
-    fbDb.collection('sanctuaryReports').onSnapshot((snapshot) => {
-      if (!snapshot.empty) {
-        AppState.sanctuaryReports = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-        if (AppState.currentRoute === 'admin') renderCurrentRoute();
-      }
-    });
-
-    fbDb.collection('contactMessages').onSnapshot((snapshot) => {
-      if (!snapshot.empty) {
-        AppState.contactMessages = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-        if (AppState.currentRoute === 'admin') renderCurrentRoute();
-      }
-    });
-
-    fbDb.collection('conservationPledges').onSnapshot((snapshot) => {
-      if (!snapshot.empty) {
-        AppState.pledges = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-        if (AppState.currentRoute === 'home') renderCurrentRoute();
-      }
-    });
-
-    fbDb.collection('roleAccessConfig').doc('settings').onSnapshot((docSnap) => {
-      if (docSnap.exists) {
-        AppState.roleAccessConfig = {
-          student: { ...AppState.roleAccessConfig.student, ...(docSnap.data().student || {}) },
-          conserver: { ...AppState.roleAccessConfig.conserver, ...(docSnap.data().conserver || {}) },
-          tourist: { ...AppState.roleAccessConfig.tourist, ...(docSnap.data().tourist || {}) }
-        };
-        saveRoleAccessConfig(AppState.roleAccessConfig);
-        if (['dashboard', 'admin'].includes(AppState.currentRoute)) renderCurrentRoute();
-      }
-    });
-  } catch (err) {
-    console.warn('Firestore sync warning (local state remains active):', err.message);
-  }
-}
-
-// ============================================================================
-// 4. ROLE-ADAPTIVE NAVIGATION CONFIGURATION
+// 3. ROLE-ADAPTIVE NAVIGATION CONFIGURATION
 // ============================================================================
 const ROLE_NAV_MENUS = {
+  guest: [
+    { label: 'Home', route: 'home' },
+    { label: 'Explore Sanctuaries', route: 'sanctuaries' },
+    { label: 'Forest Intelligence', route: 'intelligence' },
+    { label: 'Satellite View', route: 'satellite' },
+    { label: 'Eco-Tourism', route: 'ecotourism' },
+    { label: 'Learn & Quiz', route: 'learn' },
+    { label: 'About Us', route: 'about' }
+  ],
   tourist: [
     { label: 'Tourist Hub', route: 'dashboard' },
     { label: 'Smart Finder & Compare', route: 'sanctuaries' },
@@ -631,7 +560,7 @@ const ROLE_NAV_MENUS = {
 };
 
 // ============================================================================
-// 5. BIDIRECTIONAL SCROLL ANIMATION OBSERVER (UP & DOWN)
+// 4. BIDIRECTIONAL SCROLL ANIMATION OBSERVER (UP & DOWN)
 // ============================================================================
 let scrollObserver = null;
 
@@ -648,13 +577,13 @@ function initScrollAnimations() {
 }
 
 // ============================================================================
-// 6. ROUTING & SHELL VISIBILITY (Full-Page Entry Gate vs Platform vs Admin)
+// 5. ROUTING & SHELL VISIBILITY (Full-Page Entry Gate vs Platform vs Admin)
 // ============================================================================
 function navigate(route, anchorId = null) {
   const isEntryGate = route === 'auth';
   const isAdminRoute = route === 'admin';
 
-  if (!isEntryGate && !isAdminRoute && !AppState.currentUser) {
+  if (!isEntryGate && !isAdminRoute && !AppState.currentUser && !AppState.isGuestSession) {
     AppState.currentRoute = 'auth';
     window.location.hash = 'auth';
     updateChromeVisibility();
@@ -687,9 +616,9 @@ function updateChromeVisibility() {
 }
 
 function updateActiveNav() {
-  if (!AppState.currentUser) return;
-  const personaKey = AppState.currentUser.persona || 'tourist';
-  const menuItems = ROLE_NAV_MENUS[personaKey] || ROLE_NAV_MENUS.tourist;
+  if (!AppState.currentUser && !AppState.isGuestSession) return;
+  const personaKey = AppState.currentUser ? AppState.currentUser.persona : 'guest';
+  const menuItems = ROLE_NAV_MENUS[personaKey] || ROLE_NAV_MENUS.guest;
 
   const desktopNav = document.getElementById('role-dynamic-nav');
   const mobileNav = document.getElementById('mobile-dynamic-nav');
@@ -727,14 +656,23 @@ function showToast(msg) {
 }
 
 // ============================================================================
-// 7. FULL-PAGE SPLIT LOGIN / SIGN UP VIEW (No Google Login, Remembers Profiles)
+// 6. FULL-PAGE SPLIT LOGIN / SIGN UP VIEW (Includes Visit as a Guest)
 // ============================================================================
 function renderAuthHeader() {
   const desktopArea = document.getElementById('nav-auth-area');
   const mobileArea = document.getElementById('mobile-auth-area');
-  if (!AppState.currentUser) {
+  if (!AppState.currentUser && !AppState.isGuestSession) {
     desktopArea.innerHTML = '';
     mobileArea.innerHTML = '';
+    return;
+  }
+
+  if (AppState.isGuestSession && !AppState.currentUser) {
+    desktopArea.innerHTML = `
+      <span class="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-[11px] font-bold uppercase tracking-wide">GUEST</span>
+      <button type="button" onclick="logoutUser()" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-forest-deep hover:bg-forest-softgrey transition whitespace-nowrap">Sign In / Register</button>
+    `;
+    mobileArea.innerHTML = `<div class="flex flex-wrap items-center gap-2">${desktopArea.innerHTML}</div>`;
     return;
   }
 
@@ -919,6 +857,11 @@ function renderFullPageAuthView() {
               </button>
             </form>
 
+            <!-- Visit as a Guest Option -->
+            <button type="button" onclick="visitAsGuest()" class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-forest-offwhite text-forest-deep border border-slate-300 font-bold text-xs sm:text-sm transition">
+              Visit as a Guest &rarr;
+            </button>
+
             <p class="text-center text-xs text-slate-600 pt-1">
               ${mode === 'login'
                 ? `Don't have an account? <button type="button" onclick="setAuthMode('signup')" class="font-extrabold text-slate-900 hover:underline">Create an account</button>`
@@ -931,9 +874,18 @@ function renderFullPageAuthView() {
   `;
 }
 
+function visitAsGuest() {
+  AppState.isGuestSession = true;
+  AppState.currentUser = null;
+  AppState.authError = '';
+  navigate('home');
+  showToast('Browsing VanaDarpan as a Guest.');
+}
+
 function continueWithSavedProfile() {
   const saved = loadPersistedLastUser();
   if (!saved) return;
+  AppState.isGuestSession = false;
   AppState.currentUser = saved;
   mergeRegisteredUser(saved);
   navigate('dashboard');
@@ -960,7 +912,7 @@ function getSelectedPersonaFromForm() {
   return 'tourist';
 }
 
-async function handleFullPageAuthSubmit(e) {
+function handleFullPageAuthSubmit(e) {
   e.preventDefault();
   const emailOrUser = document.getElementById('auth-email').value.trim();
   const password = document.getElementById('auth-password').value;
@@ -976,6 +928,7 @@ async function handleFullPageAuthSubmit(e) {
       ADMIN_CREDENTIALS.failedAttempts = 0;
       ADMIN_CREDENTIALS.errorMessage = '';
       AppState.authError = '';
+      AppState.isGuestSession = false;
       AppState.adminAuthenticated = true;
       navigate('admin');
       showToast('Administrator session verified.');
@@ -998,89 +951,38 @@ async function handleFullPageAuthSubmit(e) {
   const city = document.getElementById('auth-city')?.value.trim() || 'India';
   const organization = document.getElementById('auth-org')?.value.trim() || 'VanaDarpan Explorer';
 
-  try {
-    AppState.authError = '';
-    let profile = null;
+  AppState.authError = '';
+  const existing = AppState.users.find(u => u.email.toLowerCase() === emailOrUser.toLowerCase());
+  let profile = null;
 
-    if (fbAuth && window.location.protocol !== 'file:') {
-      if (AppState.authMode === 'signup') {
-        const res = await fbAuth.createUserWithEmailAndPassword(emailOrUser, password);
-        profile = {
-          uid: res.user.uid,
-          name,
-          email: emailOrUser,
-          persona,
-          city,
-          organization,
-          status: 'Active',
-          savedSanctuaries: [],
-          registeredAt: new Date().toISOString().split('T')[0]
-        };
-        if (fbDb) await fbDb.collection('users').doc(res.user.uid).set(profile);
-      } else {
-        const res = await fbAuth.signInWithEmailAndPassword(emailOrUser, password);
-        const existingLocal = AppState.users.find(u => u.email.toLowerCase() === emailOrUser.toLowerCase());
-        if (fbDb) {
-          const snap = await fbDb.collection('users').doc(res.user.uid).get();
-          profile = snap.exists
-            ? { uid: res.user.uid, ...snap.data(), persona }
-            : {
-                uid: res.user.uid,
-                name: existingLocal?.name || name,
-                email: emailOrUser,
-                persona,
-                city: existingLocal?.city || city,
-                organization: existingLocal?.organization || organization,
-                status: 'Active',
-                savedSanctuaries: existingLocal?.savedSanctuaries || [],
-                registeredAt: existingLocal?.registeredAt || new Date().toISOString().split('T')[0]
-              };
-        }
-      }
-    } else {
-      const existing = AppState.users.find(u => u.email.toLowerCase() === emailOrUser.toLowerCase());
-      if (AppState.authMode === 'login' && existing) {
-        profile = { ...existing, persona, status: 'Active' };
-      } else {
-        profile = {
-          uid: 'usr_' + Date.now(),
-          name,
-          email: emailOrUser,
-          persona,
-          city,
-          organization,
-          status: 'Active',
-          savedSanctuaries: existing?.savedSanctuaries || [],
-          registeredAt: new Date().toISOString().split('T')[0]
-        };
-      }
-      if (fbDb) {
-        try { await fbDb.collection('users').doc(profile.uid).set(profile); } catch (err) {}
-      }
-    }
-
-    mergeRegisteredUser(profile);
-    AppState.currentUser = profile;
-    navigate('dashboard');
-    showToast(`Profile saved for ${profile.name} (${profile.persona.toUpperCase()})!`);
-  } catch (err) {
-    console.error('Auth error:', err);
-    AppState.authError = `Authentication error: ${err.message}`;
-    renderCurrentRoute();
+  if (AppState.authMode === 'login' && existing) {
+    profile = { ...existing, persona, status: 'Active' };
+  } else {
+    profile = {
+      uid: 'usr_' + Date.now(),
+      name,
+      email: emailOrUser,
+      persona,
+      city,
+      organization,
+      status: 'Active',
+      savedSanctuaries: existing?.savedSanctuaries || [],
+      registeredAt: new Date().toISOString().split('T')[0]
+    };
   }
+
+  mergeRegisteredUser(profile);
+  AppState.isGuestSession = false;
+  AppState.currentUser = profile;
+  navigate('dashboard');
+  showToast(`Profile saved for ${profile.name} (${profile.persona.toUpperCase()})!`);
 }
 
-async function handleForgotPassword(e) {
+function handleForgotPassword(e) {
   e.preventDefault();
   const email = document.getElementById('auth-email').value.trim();
-  try {
-    if (fbAuth) await fbAuth.sendPasswordResetEmail(email);
-    setAuthMode('login');
-    showToast(`Password reset instructions sent to ${email}.`);
-  } catch (err) {
-    AppState.authError = `Reset error: ${err.message}`;
-    renderCurrentRoute();
-  }
+  setAuthMode('login');
+  showToast(`Password reset instructions prepared for ${email}.`);
 }
 
 function switchOrPromptPersona(persona) {
@@ -1091,11 +993,9 @@ function switchOrPromptPersona(persona) {
   }
 }
 
-async function logoutUser() {
-  try {
-    if (fbAuth) await fbAuth.signOut();
-  } catch (e) {}
+function logoutUser() {
   AppState.currentUser = null;
+  AppState.isGuestSession = false;
   AppState.adminAuthenticated = false;
   AppState.authMode = 'login';
   navigate('auth');
@@ -1105,8 +1005,8 @@ async function logoutUser() {
 function exitAdminWindow() {
   AppState.adminAuthenticated = false;
   ADMIN_CREDENTIALS.errorMessage = '';
-  if (AppState.currentUser) {
-    navigate('dashboard');
+  if (AppState.currentUser || AppState.isGuestSession) {
+    navigate('home');
   } else {
     AppState.authMode = 'login';
     navigate('auth');
@@ -1119,7 +1019,7 @@ function closeModal() {
 }
 
 // ============================================================================
-// 8. MAIN ROUTE DISPATCHER
+// 7. MAIN ROUTE DISPATCHER
 // ============================================================================
 function renderCurrentRoute() {
   const root = document.getElementById('app-root');
@@ -1134,19 +1034,22 @@ function renderCurrentRoute() {
     case 'about': root.innerHTML = renderAboutPage(); break;
     case 'dashboard': root.innerHTML = renderPersonaWorkspace(); break;
     case 'admin': root.innerHTML = renderStandaloneAdminWindow(); break;
-    default: root.innerHTML = AppState.currentUser ? renderHomePage() : renderFullPageAuthView();
+    default: root.innerHTML = (AppState.currentUser || AppState.isGuestSession) ? renderHomePage() : renderFullPageAuthView();
   }
   initScrollAnimations();
 }
 
 // ============================================================================
-// 9. HOMEPAGE
+// 8. HOMEPAGE
 // ============================================================================
 function renderHomePage() {
   const featured = AppState.sanctuaries.slice(0, 3);
   const avgScore = AppState.sanctuaries.length
     ? Math.round(AppState.sanctuaries.reduce((a, b) => a + Number(b.healthScore || 85), 0) / AppState.sanctuaries.length)
     : 86;
+  const sessionLabel = AppState.currentUser
+    ? `Signed in as <strong>${AppState.currentUser.name}</strong> (${AppState.currentUser.persona.toUpperCase()}). Your profile details and saved sanctuaries are remembered automatically.`
+    : 'Browsing as a <strong>Guest</strong>. Sign in or create an account anytime to save favourites and access role workspaces.';
 
   return `
     <section class="hero-bg text-white py-20 lg:py-28 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
@@ -1179,7 +1082,7 @@ function renderHomePage() {
           <div class="bg-white/95 backdrop-blur-md text-forest-darktext rounded-2xl p-6 shadow-2xl border border-forest-light">
             <div class="flex justify-between items-center pb-3 border-b border-forest-softgrey">
               <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Catalog Snapshot</span>
-              <span class="text-[11px] bg-forest-light text-forest-deep font-semibold px-2 py-0.5 rounded-md">Cloud Synced</span>
+              <span class="text-[11px] bg-forest-light text-forest-deep font-semibold px-2 py-0.5 rounded-md">Saved Locally</span>
             </div>
             <div class="grid grid-cols-2 gap-4 my-4">
               <div class="p-3.5 rounded-xl bg-forest-offwhite border border-forest-softgrey">
@@ -1192,7 +1095,7 @@ function renderHomePage() {
               </div>
             </div>
             <p class="text-xs text-gray-600 leading-relaxed">
-              Signed in as <strong>${AppState.currentUser.name}</strong> (${AppState.currentUser.persona.toUpperCase()}). Your saved reserves and bookings synchronize across devices.
+              ${sessionLabel}
             </p>
           </div>
         </div>
@@ -1295,7 +1198,7 @@ function renderHomePage() {
             <input id="pledge-city" type="text" required placeholder="City / State" class="rounded-xl border border-gray-300 px-3.5 py-2 text-sm" />
           </div>
           <input id="pledge-text" type="text" required placeholder="e.g., Follow zero-plastic rules in forest reserves" class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm" />
-          <button type="submit" class="px-5 py-2.5 rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-semibold text-sm transition">Record & Sync Pledge</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-semibold text-sm transition">Record Pledge</button>
         </form>
         <div class="mt-5 space-y-2 max-h-40 overflow-y-auto scrollbar-thin">
           ${AppState.pledges.map(p => `
@@ -1344,10 +1247,32 @@ function initHomePreviewMap() {
 }
 
 // ============================================================================
-// 10. PERSONA-TAILORED WORKSPACE (TOURIST / CONSERVER / STUDENT)
+// 9. PERSONA-TAILORED WORKSPACE (TOURIST / CONSERVER / STUDENT)
 // ============================================================================
 function renderPersonaWorkspace() {
-  if (!AppState.currentUser) return renderFullPageAuthView();
+  if (!AppState.currentUser && !AppState.isGuestSession) return renderFullPageAuthView();
+
+  if (AppState.isGuestSession && !AppState.currentUser) {
+    return `
+      <section class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-6">
+        <div class="bg-white p-8 rounded-3xl border border-forest-softgrey shadow-xs text-center space-y-4">
+          <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Guest Mode Active</span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-forest-deep">Create a Role Profile for Personalised Tools</h1>
+          <p class="text-xs sm:text-sm text-gray-600 max-w-xl mx-auto">
+            As a guest, you can explore sanctuaries, satellite views, forest intelligence, eco-tourism, and learning modules. Sign up as a <strong>Tourist</strong>, <strong>Conserver</strong>, or <strong>Student</strong> to unlock role-specific workspaces and saved favourites.
+          </p>
+          <div class="flex flex-wrap justify-center gap-3 pt-2">
+            <button type="button" onclick="logoutUser()" class="px-5 py-2.5 rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-bold text-xs sm:text-sm transition">
+              Sign In or Create Profile &rarr;
+            </button>
+            <button type="button" onclick="navigate('home')" class="px-5 py-2.5 rounded-xl bg-forest-offwhite hover:bg-forest-light text-forest-deep font-bold text-xs sm:text-sm border border-forest-softgrey transition">
+              Back to Home
+            </button>
+          </div>
+        </div>
+      </section>
+    `;
+  }
 
   const u = AppState.currentUser;
   const saved = AppState.sanctuaries.filter(s => (u.savedSanctuaries || []).includes(s.id));
@@ -1384,15 +1309,12 @@ function renderPersonaWorkspace() {
   `;
 }
 
-async function switchUserPersona(role) {
+function switchUserPersona(role) {
   if (!AppState.currentUser) return;
   AppState.currentUser.persona = role;
   mergeRegisteredUser(AppState.currentUser);
   updateActiveNav();
   renderCurrentRoute();
-  try {
-    if (fbDb) await fbDb.collection('users').doc(AppState.currentUser.uid).set({ persona: role }, { merge: true });
-  } catch (e) {}
   showToast(`Switched workspace view to ${role.toUpperCase()}.`);
 }
 
@@ -1475,7 +1397,7 @@ function renderTouristHub(u) {
 
         ${cfg.canReportSanctuary ? `
           <div id="tourist-report-box" class="lg:col-span-6 bg-white p-6 rounded-3xl border border-forest-softgrey space-y-4">
-            <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Citizen Ranger Log • Cloud Synced</span>
+            <span class="text-xs font-bold uppercase tracking-wider text-forest-emerald">Citizen Ranger Log</span>
             <h3 class="text-xl font-extrabold text-forest-deep">Report to a Wildlife Sanctuary</h3>
             <p class="text-xs text-gray-600">Submit sightings, plastic alerts, or trail observations directly to sanctuary administrators.</p>
             <form onsubmit="submitSanctuaryReport(event)" class="space-y-3 text-xs">
@@ -1491,7 +1413,7 @@ function renderTouristHub(u) {
                 </select>
               </div>
               <textarea id="rep-details" rows="3" required placeholder="Describe location zone, time, and observation details..." class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm"></textarea>
-              <button type="submit" class="px-5 py-2.5 rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-bold transition">Submit & Sync Report</button>
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-bold transition">Submit Report</button>
             </form>
           </div>
         ` : `<div class="lg:col-span-6 bg-white p-6 rounded-3xl border border-forest-softgrey text-xs text-gray-500">Sanctuary reporting access is currently paused by administrator.</div>`}
@@ -1529,7 +1451,7 @@ function calculateSanctuaryRoute(e) {
   renderCurrentRoute();
 }
 
-async function submitSanctuaryReport(e) {
+function submitSanctuaryReport(e) {
   e.preventDefault();
   const rep = {
     id: 'REP-' + Date.now(),
@@ -1541,9 +1463,6 @@ async function submitSanctuaryReport(e) {
   };
   AppState.sanctuaryReports.unshift(rep);
   e.target.reset();
-  try {
-    if (fbDb) await fbDb.collection('sanctuaryReports').doc(rep.id).set(rep);
-  } catch (err) {}
   showToast('Sanctuary report saved & forwarded to Admin Console!');
 }
 
@@ -1702,7 +1621,7 @@ function renderStudentHub(u) {
 }
 
 // ============================================================================
-// 11. SMART SANCTUARY FINDER PAGE
+// 10. SMART SANCTUARY FINDER PAGE
 // ============================================================================
 function renderSanctuaryCard(s) {
   const isSaved = (AppState.currentUser?.savedSanctuaries || []).includes(s.id);
@@ -1827,8 +1746,9 @@ function toggleCompareSanctuary(id) {
   renderCurrentRoute();
 }
 
-async function toggleFavouriteSanctuary(id) {
+function toggleFavouriteSanctuary(id) {
   if (!AppState.currentUser) {
+    showToast('Create or sign in to a profile to save favourite sanctuaries.');
     navigate('auth');
     return;
   }
@@ -1844,9 +1764,6 @@ async function toggleFavouriteSanctuary(id) {
   AppState.currentUser.savedSanctuaries = list;
   mergeRegisteredUser(AppState.currentUser);
   renderCurrentRoute();
-  try {
-    if (fbDb) await fbDb.collection('users').doc(AppState.currentUser.uid).set({ savedSanctuaries: list }, { merge: true });
-  } catch (e) {}
 }
 
 function openSanctuaryDetail(id) {
@@ -1896,7 +1813,7 @@ function openSanctuaryDetail(id) {
 }
 
 // ============================================================================
-// 12. FOREST INTELLIGENCE & SATELLITE PAGES
+// 11. FOREST INTELLIGENCE & SATELLITE PAGES
 // ============================================================================
 function renderIntelligencePage() {
   const { state } = AppState.intelligenceFilter;
@@ -2102,7 +2019,7 @@ function selectSanctuaryOnSatMap(s) {
 }
 
 // ============================================================================
-// 13. ECO-TOURISM & DEMO PAYMENT (Cloud Synced)
+// 12. ECO-TOURISM & DEMO PAYMENT
 // ============================================================================
 function renderEcoTourismPage() {
   return `
@@ -2234,14 +2151,14 @@ function launchDemoPaymentModal(e) {
         </div>
 
         <button type="button" onclick="processSimulatedPayment()" class="w-full py-3 rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-bold text-sm transition">
-          Complete & Sync Demo Booking
+          Complete Demo Booking
         </button>
       </div>
     </div>
   `;
 }
 
-async function processSimulatedPayment() {
+function processSimulatedPayment() {
   const b = window.__pendingDemoBooking;
   if (!b) return;
   const method = document.getElementById('demo-pay-method').value;
@@ -2277,13 +2194,6 @@ async function processSimulatedPayment() {
   AppState.demoTransactions.unshift(txObj);
   AppState.bookings.unshift(bookingObj);
 
-  try {
-    if (fbDb) {
-      await fbDb.collection('bookings').doc(bookingObj.id).set(bookingObj);
-      await fbDb.collection('demoTransactions').doc(txObj.txId).set(txObj);
-    }
-  } catch (err) {}
-
   const modal = document.getElementById('modal-content');
   modal.innerHTML = `
     <div class="p-8 text-center space-y-4">
@@ -2298,7 +2208,7 @@ async function processSimulatedPayment() {
 }
 
 // ============================================================================
-// 14. LEARNING CENTRE & 5-QUESTION QUIZ
+// 13. LEARNING CENTRE & 5-QUESTION QUIZ
 // ============================================================================
 function renderInteractiveQuizForm() {
   return `
@@ -2384,7 +2294,7 @@ function gradeLearningQuiz(e) {
 }
 
 // ============================================================================
-// 15. ABOUT US & FEEDBACK FORM (Cloud Synced)
+// 14. ABOUT US & FEEDBACK FORM
 // ============================================================================
 function renderAboutPage() {
   return `
@@ -2414,14 +2324,14 @@ function renderAboutPage() {
             <input id="contact-subject" type="text" required placeholder="Subject" class="rounded-xl border border-gray-300 px-3.5 py-2.5" />
           </div>
           <textarea id="contact-message" rows="4" required placeholder="Write your feedback or message..." class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5"></textarea>
-          <button type="submit" class="px-6 py-3 rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-bold text-xs transition">Submit & Sync Feedback</button>
+          <button type="submit" class="px-6 py-3 rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-bold text-xs transition">Submit Feedback</button>
         </form>
       </div>
     </section>
   `;
 }
 
-async function submitContactForm(e) {
+function submitContactForm(e) {
   e.preventDefault();
   const msgObj = {
     id: 'MSG-' + Date.now(),
@@ -2435,13 +2345,10 @@ async function submitContactForm(e) {
   };
   AppState.contactMessages.unshift(msgObj);
   e.target.reset();
-  try {
-    if (fbDb) await fbDb.collection('contactMessages').doc(msgObj.id).set(msgObj);
-  } catch (err) {}
-  showToast('Feedback saved to Cloud & Admin Dashboard!');
+  showToast('Feedback saved & recorded in Admin Dashboard!');
 }
 
-async function submitConservationPledge(e) {
+function submitConservationPledge(e) {
   e.preventDefault();
   const pledgeObj = {
     id: 'PL-' + Date.now(),
@@ -2452,15 +2359,12 @@ async function submitConservationPledge(e) {
   };
   AppState.pledges.unshift(pledgeObj);
   e.target.reset();
-  try {
-    if (fbDb) await fbDb.collection('conservationPledges').doc(pledgeObj.id).set(pledgeObj);
-  } catch (err) {}
-  showToast('Conservation pledge synced to Cloud!');
+  showToast('Conservation pledge recorded!');
   renderCurrentRoute();
 }
 
 // ============================================================================
-// 16. STANDALONE ADMIN CONSOLE (Role Sub-Sections + Live Customer Records)
+// 15. STANDALONE ADMIN CONSOLE (Role Sub-Sections + Live Customer Records)
 // ============================================================================
 function renderStandaloneAdminWindow() {
   if (!AppState.adminAuthenticated) {
@@ -2534,7 +2438,7 @@ function renderStandaloneAdminWindow() {
           <div class="p-5 border-b border-gray-200 flex flex-wrap justify-between items-center gap-2">
             <div>
               <h2 class="font-extrabold text-lg text-forest-deep">Safari Bookings (Pending & Done)</h2>
-              <p class="text-xs text-gray-500">Approve pending bookings to update status across all devices.</p>
+              <p class="text-xs text-gray-500">Approve pending bookings to update status across the platform.</p>
             </div>
             <div class="flex gap-2 text-xs font-bold">
               <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900">Pending: ${pendingBookings.length}</span>
@@ -2583,7 +2487,7 @@ function renderStandaloneAdminWindow() {
         <div class="bg-white p-6 rounded-3xl border border-gray-200 space-y-5 shadow-2xs">
           <div>
             <h2 class="font-extrabold text-lg text-forest-deep">Manage Wildlife Sanctuaries (Add New or Rename Existing)</h2>
-            <p class="text-xs text-gray-500">Adding or renaming sanctuaries saves to the cloud and updates all connected users in real time.</p>
+            <p class="text-xs text-gray-500">Adding or renaming sanctuaries updates the public Sanctuary Finder, Route Planner, and Maps immediately.</p>
           </div>
 
           <form onsubmit="adminAddSanctuary(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs bg-forest-offwhite p-4 rounded-2xl border border-forest-softgrey">
@@ -2594,7 +2498,7 @@ function renderStandaloneAdminWindow() {
             <input id="adm-s-lng" type="number" step="any" required placeholder="Longitude (e.g., 76.6291)" class="rounded-xl border border-gray-300 px-3.5 py-2.5 bg-white" />
             <input id="adm-s-species" type="text" required placeholder="Key Species (comma separated)" class="rounded-xl border border-gray-300 px-3.5 py-2.5 bg-white" />
             <input id="adm-s-desc" type="text" required placeholder="Short ecological description" class="sm:col-span-2 rounded-xl border border-gray-300 px-3.5 py-2.5 bg-white" />
-            <button type="submit" class="rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-bold px-4 py-2.5 transition">+ Add & Sync Sanctuary</button>
+            <button type="submit" class="rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-bold px-4 py-2.5 transition">+ Add Sanctuary</button>
           </form>
 
           <div class="overflow-x-auto">
@@ -2841,7 +2745,7 @@ function renderAdminRoleSubWindow() {
   `;
 }
 
-async function saveRoleSubWindowChanges(role) {
+function saveRoleSubWindowChanges(role) {
   if (role === 'student') {
     AppState.roleAccessConfig.student = {
       canTakeQuiz: !!document.getElementById('stu-access-quiz')?.checked,
@@ -2866,24 +2770,17 @@ async function saveRoleSubWindowChanges(role) {
   }
 
   saveRoleAccessConfig(AppState.roleAccessConfig);
-  try {
-    if (fbDb) await fbDb.collection('roleAccessConfig').doc('settings').set(AppState.roleAccessConfig, { merge: true });
-  } catch (err) {}
-
   showToast(`Saved ${role.toUpperCase()} access & notice — visible live on the website!`);
 }
 
-async function adminMarkBookingDone(bookingId) {
+function adminMarkBookingDone(bookingId) {
   const b = AppState.bookings.find(item => item.id === bookingId);
   if (b) b.status = 'DONE';
   renderCurrentRoute();
-  try {
-    if (fbDb) await fbDb.collection('bookings').doc(bookingId).update({ status: 'DONE' });
-  } catch (err) {}
   showToast(`Booking ${bookingId} marked as DONE!`);
 }
 
-async function adminSaveSanctuaryName(id) {
+function adminSaveSanctuaryName(id) {
   const input = document.getElementById(`edit-sanctuary-name-${id}`);
   const s = AppState.sanctuaries.find(item => item.id === id);
   if (input && s && input.value.trim()) {
@@ -2892,14 +2789,11 @@ async function adminSaveSanctuaryName(id) {
     AppState.bookings.forEach(b => { if (b.sanctuaryId === id) b.sanctuaryName = newName; });
     AppState.editingSanctuaryId = null;
     renderCurrentRoute();
-    try {
-      if (fbDb) await fbDb.collection('sanctuaries').doc(id).update({ name: newName });
-    } catch (err) {}
     showToast(`Renamed to "${newName}" across the platform!`);
   }
 }
 
-async function adminAddSanctuary(e) {
+function adminAddSanctuary(e) {
   e.preventDefault();
   const name = document.getElementById('adm-s-name').value.trim();
   const state = document.getElementById('adm-s-state').value.trim();
@@ -2936,23 +2830,17 @@ async function adminAddSanctuary(e) {
   AppState.sanctuaries.push(newSanctuary);
   e.target.reset();
   renderCurrentRoute();
-  try {
-    if (fbDb) await fbDb.collection('sanctuaries').doc(newSanctuary.id).set(newSanctuary);
-  } catch (err) {}
-  showToast(`"${name}" published & live across all users!`);
+  showToast(`"${name}" added & live across the website!`);
 }
 
-async function adminDeleteSanctuary(id) {
+function adminDeleteSanctuary(id) {
   AppState.sanctuaries = AppState.sanctuaries.filter(s => s.id !== id);
   renderCurrentRoute();
-  try {
-    if (fbDb) await fbDb.collection('sanctuaries').doc(id).delete();
-  } catch (err) {}
   showToast('Sanctuary removed.');
 }
 
 // ============================================================================
-// 17. VANABOT ASSISTANT & LEGAL MODALS
+// 16. VANABOT ASSISTANT & LEGAL MODALS
 // ============================================================================
 function toggleVanaBot() {
   document.getElementById('vanabot-drawer').classList.toggle('hidden');
@@ -2998,19 +2886,18 @@ function showLegalModal(type) {
         <h3 class="text-lg font-extrabold text-forest-deep">${type === 'privacy' ? 'Privacy Policy' : 'Terms & Conditions'}</h3>
         <button type="button" onclick="closeModal()" class="text-2xl text-gray-400">&times;</button>
       </div>
-      <p class="leading-relaxed">VanaDarpan by Green Byte Labs respects user privacy and synchronizes user profiles, saved sanctuaries, and demo bookings securely across devices.</p>
+      <p class="leading-relaxed">VanaDarpan by Green Byte Labs respects user privacy and stores your profile details and preferences on your browser.</p>
     </div>
   `;
 }
 
 // ============================================================================
-// 18. BOOTSTRAP (Starts on Full-Page Login / Sign Up View)
+// 17. BOOTSTRAP (Starts on Full-Page Login / Sign Up View)
 // ============================================================================
 window.addEventListener('DOMContentLoaded', () => {
   AppState.currentRoute = 'auth';
   updateChromeVisibility();
   renderCurrentRoute();
-  initCloudSync();
 });
 </script>
 </body>
