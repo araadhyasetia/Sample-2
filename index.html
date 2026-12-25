@@ -56,6 +56,34 @@
     .leaflet-container { z-index: 10 !important; border-radius: 0.75rem; }
     .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
     .scrollbar-thin::-webkit-scrollbar-thumb { background: #16865B55; border-radius: 999px; }
+
+    /* Clean Print-to-PDF Styles for Safari Booking Confirmation Report */
+    @media print {
+      body.printing-report * {
+        visibility: hidden !important;
+      }
+      body.printing-report #modal-backdrop,
+      body.printing-report #modal-backdrop * {
+        visibility: visible !important;
+      }
+      body.printing-report #modal-backdrop {
+        position: absolute !important;
+        inset: 0 !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        display: block !important;
+      }
+      body.printing-report #modal-content {
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+      body.printing-report .no-print {
+        display: none !important;
+      }
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-forest-light selection:text-forest-deep">
@@ -195,7 +223,6 @@
         <div>
           <h4 class="text-white font-bold text-sm mb-3">Connect & Governance</h4>
           <ul class="space-y-2 text-xs text-forest-light/80">
-            <li>Website: <a href="https://vanadarpan.com" class="underline hover:text-white">vanadarpan.com</a></li>
             <li>Team: Green Byte Labs (India)</li>
             <li>Contact: <button type="button" onclick="navigate('about')" class="underline hover:text-white">Send Feedback / Enquiry</button></li>
             <li>
@@ -226,32 +253,43 @@ const ADMIN_CREDENTIALS = {
 const STORAGE_KEYS = {
   PROFILES: 'vanadarpan_registered_profiles_v1',
   LAST_USER: 'vanadarpan_last_active_user_v1',
-  ROLE_CONFIG: 'vanadarpan_role_access_config_v1'
+  ROLE_CONFIG: 'vanadarpan_role_access_config_v1',
+  VISIT_LOGS: 'vanadarpan_visit_logs_v1',
+  BOOKINGS: 'vanadarpan_bookings_v1',
+  SANCTUARIES: 'vanadarpan_sanctuaries_v1',
+  REPORTS: 'vanadarpan_sanctuary_reports_v1',
+  MESSAGES: 'vanadarpan_contact_messages_v1',
+  PLEDGES: 'vanadarpan_pledges_v1'
 };
 
-function loadPersistedProfiles() {
+function safeReadJson(key, fallback) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.PROFILES);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return parsed !== null && parsed !== undefined ? parsed : fallback;
   } catch (e) {
-    return [];
+    return fallback;
   }
 }
 
-function savePersistedProfiles(list) {
+function safeWriteJson(key, value) {
   try {
-    localStorage.setItem(STORAGE_KEYS.PROFILES, JSON.stringify(list));
+    localStorage.setItem(key, JSON.stringify(value));
   } catch (e) {}
 }
 
+function loadPersistedProfiles() {
+  const data = safeReadJson(STORAGE_KEYS.PROFILES, []);
+  return Array.isArray(data) ? data : [];
+}
+
+function savePersistedProfiles(list) {
+  safeWriteJson(STORAGE_KEYS.PROFILES, list);
+}
+
 function loadPersistedLastUser() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.LAST_USER);
-    return raw ? JSON.parse(raw) : null;
-  } catch (e) {
-    return null;
-  }
+  return safeReadJson(STORAGE_KEYS.LAST_USER, null);
 }
 
 function savePersistedLastUser(userObj) {
@@ -262,6 +300,15 @@ function savePersistedLastUser(userObj) {
       localStorage.removeItem(STORAGE_KEYS.LAST_USER);
     }
   } catch (e) {}
+}
+
+function loadVisitLogs() {
+  const data = safeReadJson(STORAGE_KEYS.VISIT_LOGS, []);
+  return Array.isArray(data) ? data : [];
+}
+
+function saveVisitLogs(logs) {
+  safeWriteJson(STORAGE_KEYS.VISIT_LOGS, logs.slice(0, 300));
 }
 
 function loadRoleAccessConfig() {
@@ -285,25 +332,164 @@ function loadRoleAccessConfig() {
       canReportSanctuary: true
     }
   };
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.ROLE_CONFIG);
-    if (!raw) return defaults;
-    const parsed = JSON.parse(raw);
-    return {
-      student: { ...defaults.student, ...(parsed.student || {}) },
-      conserver: { ...defaults.conserver, ...(parsed.conserver || {}) },
-      tourist: { ...defaults.tourist, ...(parsed.tourist || {}) }
-    };
-  } catch (e) {
-    return defaults;
-  }
+  const parsed = safeReadJson(STORAGE_KEYS.ROLE_CONFIG, null);
+  if (!parsed) return defaults;
+  return {
+    student: { ...defaults.student, ...(parsed.student || {}) },
+    conserver: { ...defaults.conserver, ...(parsed.conserver || {}) },
+    tourist: { ...defaults.tourist, ...(parsed.tourist || {}) }
+  };
 }
 
 function saveRoleAccessConfig(cfg) {
-  try {
-    localStorage.setItem(STORAGE_KEYS.ROLE_CONFIG, JSON.stringify(cfg));
-  } catch (e) {}
+  safeWriteJson(STORAGE_KEYS.ROLE_CONFIG, cfg);
 }
+
+const DEFAULT_SANCTUARIES = [
+  {
+    id: 'jim-corbett',
+    name: 'Jim Corbett National Park',
+    state: 'Uttarakhand',
+    district: 'Nainital & Pauri Garhwal',
+    category: 'Tiger Reserve & National Park',
+    areaSqKm: 1318,
+    lat: 29.5300,
+    lng: 78.7747,
+    healthScore: 86,
+    canopyCoverPct: 82,
+    ndviSample: 0.74,
+    disturbanceLevel: 'Low',
+    pollutionIndex: 'Low (AQI 38)',
+    safariFeeINR: 4500,
+    bestSeason: 'November – June',
+    nearestCity: 'Ramnagar (12 km) / Delhi (245 km)',
+    image: 'https://images.unsplash.com/photo-1549366021-9f761d450615?auto=format&fit=crop&w=900&q=80',
+    description: 'India’s oldest national park nestled in the Himalayan foothills, famed for riverine Sal forests, grasslands (chaurs), and high Royal Bengal Tiger density.',
+    endangeredSpecies: ['Royal Bengal Tiger', 'Asian Elephant', 'Gharial', 'Great Hornbill'],
+    biodiversitySummary: 'Over 600 avian species, 50 mammal species, and 110 tree species across alluvial grasslands and moist deciduous Sal belts.',
+    routeTip: 'Nearest railhead: Ramnagar (12 km). Dhikala and Bijrani zones require advance forest permit registration.'
+  },
+  {
+    id: 'kaziranga',
+    name: 'Kaziranga National Park',
+    state: 'Assam',
+    district: 'Golaghat & Nagaon',
+    category: 'UNESCO World Heritage & Tiger Reserve',
+    areaSqKm: 1090,
+    lat: 26.5775,
+    lng: 93.1711,
+    healthScore: 89,
+    canopyCoverPct: 79,
+    ndviSample: 0.78,
+    disturbanceLevel: 'Low-Moderate (Seasonal Floods)',
+    pollutionIndex: 'Low (AQI 34)',
+    safariFeeINR: 3800,
+    bestSeason: 'November – April',
+    nearestCity: 'Jorhat (97 km) / Guwahati (217 km)',
+    image: 'https://images.unsplash.com/photo-1589656966895-2f33e7653819?auto=format&fit=crop&w=900&q=80',
+    description: 'Floodplain ecosystem along the Brahmaputra River supporting the world’s largest population of the Indian One-Horned Rhinoceros.',
+    endangeredSpecies: ['Indian One-Horned Rhinoceros', 'Wild Water Buffalo', 'Eastern Swamp Deer', 'Bengal Florican'],
+    biodiversitySummary: 'Tall elephant grass meadows, tropical moist broadleaf forests, and interconnected beels (wetlands).',
+    routeTip: 'Accessible via Jorhat Airport (97 km) or Guwahati (217 km) along NH-37.'
+  },
+  {
+    id: 'sundarbans',
+    name: 'Sundarbans Biosphere Reserve',
+    state: 'West Bengal',
+    district: 'South 24 Parganas',
+    category: 'Mangrove Biosphere & Tiger Reserve',
+    areaSqKm: 4260,
+    lat: 21.9497,
+    lng: 88.8975,
+    healthScore: 81,
+    canopyCoverPct: 76,
+    ndviSample: 0.69,
+    disturbanceLevel: 'Moderate (Cyclonic & Tidal Stress)',
+    pollutionIndex: 'Low-Moderate (AQI 49)',
+    safariFeeINR: 3200,
+    bestSeason: 'October – March',
+    nearestCity: 'Canning (48 km) / Kolkata (105 km)',
+    image: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=900&q=80',
+    description: 'The world’s largest contiguous tidal halophytic mangrove forest in the Ganga-Brahmaputra delta, home to swimming Royal Bengal Tigers.',
+    endangeredSpecies: ['Royal Bengal Tiger', 'Estuarine Crocodile', 'Northern River Terrapin', 'Irrawaddy Dolphin'],
+    biodiversitySummary: 'Dominated by Sundari (Heritiera fomes) and Goran mangroves acting as a vital coastal cyclone buffer.',
+    routeTip: 'Boat safaris depart from Godkhali jetty (approx. 3 hours by road from Kolkata).'
+  },
+  {
+    id: 'gir-forest',
+    name: 'Gir National Park & Sanctuary',
+    state: 'Gujarat',
+    district: 'Junagadh & Gir Somnath',
+    category: 'Wildlife Sanctuary & National Park',
+    areaSqKm: 1412,
+    lat: 21.1243,
+    lng: 70.8242,
+    healthScore: 84,
+    canopyCoverPct: 71,
+    ndviSample: 0.63,
+    disturbanceLevel: 'Low',
+    pollutionIndex: 'Low (AQI 42)',
+    safariFeeINR: 4000,
+    bestSeason: 'December – April',
+    nearestCity: 'Junagadh (60 km) / Rajkot (160 km)',
+    image: 'https://images.unsplash.com/photo-1546182990-dffeafbe841d?auto=format&fit=crop&w=900&q=80',
+    description: 'The sole natural habitat of the Asiatic Lion, characterized by rugged dry deciduous teak forests and perennial river valleys.',
+    endangeredSpecies: ['Asiatic Lion', 'Indian Leopard', 'Striped Hyena', 'White-rumped Vulture'],
+    biodiversitySummary: 'Over 400 plant species, 300 bird species, and 38 mammal species thriving in dry deciduous scrub and savanna.',
+    routeTip: 'Sasan Gir is 60 km from Junagadh and 160 km from Rajkot Airport.'
+  },
+  {
+    id: 'periyar',
+    name: 'Periyar Tiger Reserve',
+    state: 'Kerala',
+    district: 'Idukki & Pathanamthitta',
+    category: 'Western Ghats Tiger Reserve',
+    areaSqKm: 925,
+    lat: 9.4622,
+    lng: 77.2368,
+    healthScore: 91,
+    canopyCoverPct: 88,
+    ndviSample: 0.81,
+    disturbanceLevel: 'Very Low',
+    pollutionIndex: 'Very Low (AQI 26)',
+    safariFeeINR: 2800,
+    bestSeason: 'September – May',
+    nearestCity: 'Thekkady (4 km) / Kochi (145 km)',
+    image: 'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=900&q=80',
+    description: 'High-altitude evergreen and semi-evergreen rainforest in the Cardamom Hills surrounding the scenic Periyar Lake.',
+    endangeredSpecies: ['Lion-tailed Macaque', 'Nilgiri Tahr', 'Asian Elephant', 'Malabar Pied Hornbill'],
+    biodiversitySummary: 'Part of the Western Ghats biodiversity hotspot with 1,965 flowering plants and rich endemic amphibians.',
+    routeTip: 'Base town is Thekkady (Kumily), well-connected from Kochi (145 km) and Madurai (140 km).'
+  },
+  {
+    id: 'kanha',
+    name: 'Kanha Tiger Reserve',
+    state: 'Madhya Pradesh',
+    district: 'Mandla & Balaghat',
+    category: 'Tiger Reserve & National Park',
+    areaSqKm: 940,
+    lat: 22.3345,
+    lng: 80.6115,
+    healthScore: 88,
+    canopyCoverPct: 84,
+    ndviSample: 0.76,
+    disturbanceLevel: 'Low',
+    pollutionIndex: 'Low (AQI 35)',
+    safariFeeINR: 4200,
+    bestSeason: 'October – June',
+    nearestCity: 'Mandla (65 km) / Jabalpur (160 km)',
+    image: 'https://images.unsplash.com/photo-1473448912268-2022ce9509d8?auto=format&fit=crop&w=900&q=80',
+    description: 'Lush Sal and bamboo meadows famous for saving the Hard-ground Barasingha (Swamp Deer) from near extinction.',
+    endangeredSpecies: ['Hard-ground Barasingha', 'Royal Bengal Tiger', 'Dhole (Indian Wild Dog)', 'Indian Gaur'],
+    biodiversitySummary: 'Mosaic of tropical moist Sal forests and open maidans supporting high herbivore biomass.',
+    routeTip: 'Nearest airport is Jabalpur (160 km); Khatia and Mukki are the primary entry gates.'
+  }
+];
+
+const DEFAULT_BOOKINGS = [
+  { id: 'BK-2026-101', userId: 'seed_01', userName: 'Aarav Sharma', userEmail: 'aarav.sharma@example.com', sanctuaryId: 'jim-corbett', sanctuaryName: 'Jim Corbett National Park', state: 'Uttarakhand', visitDate: '2026-12-28', visitors: 2, amountINR: 9000, method: 'UPI_DEMO', txId: 'DEMO_TXN_984120', status: 'DONE', mode: 'DEMO_MODE', createdAt: '2026-12-20' },
+  { id: 'BK-2026-102', userId: 'seed_02', userName: 'Araadhya Nair', userEmail: 'araadhya.nair@example.com', sanctuaryId: 'periyar', sanctuaryName: 'Periyar Tiger Reserve', state: 'Kerala', visitDate: '2027-01-05', visitors: 3, amountINR: 8400, method: 'CARD_DEMO', txId: 'DEMO_TXN_984215', status: 'PENDING', mode: 'DEMO_MODE', createdAt: '2026-12-22' }
+];
 
 // ============================================================================
 // 2. CENTRALIZED APPLICATION STATE
@@ -316,6 +502,8 @@ const AppState = {
   isGuestSession: false,
   adminAuthenticated: false,
   adminRoleTab: 'students', // 'students' | 'conservers' | 'tourists'
+  visitLogFilterRole: 'ALL',
+  visitLogSearch: '',
   compareIds: [],
   selectedSanctuaryFilter: { search: '', state: 'ALL', category: 'ALL' },
   intelligenceFilter: { state: 'ALL', period: '2026' },
@@ -323,173 +511,28 @@ const AppState = {
   routePlannerResult: null,
   editingSanctuaryId: null,
   roleAccessConfig: loadRoleAccessConfig(),
-
-  sanctuaries: [
-    {
-      id: 'jim-corbett',
-      name: 'Jim Corbett National Park',
-      state: 'Uttarakhand',
-      district: 'Nainital & Pauri Garhwal',
-      category: 'Tiger Reserve & National Park',
-      areaSqKm: 1318,
-      lat: 29.5300,
-      lng: 78.7747,
-      healthScore: 86,
-      canopyCoverPct: 82,
-      ndviSample: 0.74,
-      disturbanceLevel: 'Low',
-      pollutionIndex: 'Low (AQI 38)',
-      safariFeeINR: 4500,
-      bestSeason: 'November – June',
-      nearestCity: 'Ramnagar (12 km) / Delhi (245 km)',
-      image: 'https://images.unsplash.com/photo-1549366021-9f761d450615?auto=format&fit=crop&w=900&q=80',
-      description: 'India’s oldest national park nestled in the Himalayan foothills, famed for riverine Sal forests, grasslands (chaurs), and high Royal Bengal Tiger density.',
-      endangeredSpecies: ['Royal Bengal Tiger', 'Asian Elephant', 'Gharial', 'Great Hornbill'],
-      biodiversitySummary: 'Over 600 avian species, 50 mammal species, and 110 tree species across alluvial grasslands and moist deciduous Sal belts.',
-      routeTip: 'Nearest railhead: Ramnagar (12 km). Dhikala and Bijrani zones require advance forest permit registration.'
-    },
-    {
-      id: 'kaziranga',
-      name: 'Kaziranga National Park',
-      state: 'Assam',
-      district: 'Golaghat & Nagaon',
-      category: 'UNESCO World Heritage & Tiger Reserve',
-      areaSqKm: 1090,
-      lat: 26.5775,
-      lng: 93.1711,
-      healthScore: 89,
-      canopyCoverPct: 79,
-      ndviSample: 0.78,
-      disturbanceLevel: 'Low-Moderate (Seasonal Floods)',
-      pollutionIndex: 'Low (AQI 34)',
-      safariFeeINR: 3800,
-      bestSeason: 'November – April',
-      nearestCity: 'Jorhat (97 km) / Guwahati (217 km)',
-      image: 'https://images.unsplash.com/photo-1589656966895-2f33e7653819?auto=format&fit=crop&w=900&q=80',
-      description: 'Floodplain ecosystem along the Brahmaputra River supporting the world’s largest population of the Indian One-Horned Rhinoceros.',
-      endangeredSpecies: ['Indian One-Horned Rhinoceros', 'Wild Water Buffalo', 'Eastern Swamp Deer', 'Bengal Florican'],
-      biodiversitySummary: 'Tall elephant grass meadows, tropical moist broadleaf forests, and interconnected beels (wetlands).',
-      routeTip: 'Accessible via Jorhat Airport (97 km) or Guwahati (217 km) along NH-37.'
-    },
-    {
-      id: 'sundarbans',
-      name: 'Sundarbans Biosphere Reserve',
-      state: 'West Bengal',
-      district: 'South 24 Parganas',
-      category: 'Mangrove Biosphere & Tiger Reserve',
-      areaSqKm: 4260,
-      lat: 21.9497,
-      lng: 88.8975,
-      healthScore: 81,
-      canopyCoverPct: 76,
-      ndviSample: 0.69,
-      disturbanceLevel: 'Moderate (Cyclonic & Tidal Stress)',
-      pollutionIndex: 'Low-Moderate (AQI 49)',
-      safariFeeINR: 3200,
-      bestSeason: 'October – March',
-      nearestCity: 'Canning (48 km) / Kolkata (105 km)',
-      image: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=900&q=80',
-      description: 'The world’s largest contiguous tidal halophytic mangrove forest in the Ganga-Brahmaputra delta, home to swimming Royal Bengal Tigers.',
-      endangeredSpecies: ['Royal Bengal Tiger', 'Estuarine Crocodile', 'Northern River Terrapin', 'Irrawaddy Dolphin'],
-      biodiversitySummary: 'Dominated by Sundari (Heritiera fomes) and Goran mangroves acting as a vital coastal cyclone buffer.',
-      routeTip: 'Boat safaris depart from Godkhali jetty (approx. 3 hours by road from Kolkata).'
-    },
-    {
-      id: 'gir-forest',
-      name: 'Gir National Park & Sanctuary',
-      state: 'Gujarat',
-      district: 'Junagadh & Gir Somnath',
-      category: 'Wildlife Sanctuary & National Park',
-      areaSqKm: 1412,
-      lat: 21.1243,
-      lng: 70.8242,
-      healthScore: 84,
-      canopyCoverPct: 71,
-      ndviSample: 0.63,
-      disturbanceLevel: 'Low',
-      pollutionIndex: 'Low (AQI 42)',
-      safariFeeINR: 4000,
-      bestSeason: 'December – April',
-      nearestCity: 'Junagadh (60 km) / Rajkot (160 km)',
-      image: 'https://images.unsplash.com/photo-1546182990-dffeafbe841d?auto=format&fit=crop&w=900&q=80',
-      description: 'The sole natural habitat of the Asiatic Lion, characterized by rugged dry deciduous teak forests and perennial river valleys.',
-      endangeredSpecies: ['Asiatic Lion', 'Indian Leopard', 'Striped Hyena', 'White-rumped Vulture'],
-      biodiversitySummary: 'Over 400 plant species, 300 bird species, and 38 mammal species thriving in dry deciduous scrub and savanna.',
-      routeTip: 'Sasan Gir is 60 km from Junagadh and 160 km from Rajkot Airport.'
-    },
-    {
-      id: 'periyar',
-      name: 'Periyar Tiger Reserve',
-      state: 'Kerala',
-      district: 'Idukki & Pathanamthitta',
-      category: 'Western Ghats Tiger Reserve',
-      areaSqKm: 925,
-      lat: 9.4622,
-      lng: 77.2368,
-      healthScore: 91,
-      canopyCoverPct: 88,
-      ndviSample: 0.81,
-      disturbanceLevel: 'Very Low',
-      pollutionIndex: 'Very Low (AQI 26)',
-      safariFeeINR: 2800,
-      bestSeason: 'September – May',
-      nearestCity: 'Thekkady (4 km) / Kochi (145 km)',
-      image: 'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=900&q=80',
-      description: 'High-altitude evergreen and semi-evergreen rainforest in the Cardamom Hills surrounding the scenic Periyar Lake.',
-      endangeredSpecies: ['Lion-tailed Macaque', 'Nilgiri Tahr', 'Asian Elephant', 'Malabar Pied Hornbill'],
-      biodiversitySummary: 'Part of the Western Ghats biodiversity hotspot with 1,965 flowering plants and rich endemic amphibians.',
-      routeTip: 'Base town is Thekkady (Kumily), well-connected from Kochi (145 km) and Madurai (140 km).'
-    },
-    {
-      id: 'kanha',
-      name: 'Kanha Tiger Reserve',
-      state: 'Madhya Pradesh',
-      district: 'Mandla & Balaghat',
-      category: 'Tiger Reserve & National Park',
-      areaSqKm: 940,
-      lat: 22.3345,
-      lng: 80.6115,
-      healthScore: 88,
-      canopyCoverPct: 84,
-      ndviSample: 0.76,
-      disturbanceLevel: 'Low',
-      pollutionIndex: 'Low (AQI 35)',
-      safariFeeINR: 4200,
-      bestSeason: 'October – June',
-      nearestCity: 'Mandla (65 km) / Jabalpur (160 km)',
-      image: 'https://images.unsplash.com/photo-1473448912268-2022ce9509d8?auto=format&fit=crop&w=900&q=80',
-      description: 'Lush Sal and bamboo meadows famous for saving the Hard-ground Barasingha (Swamp Deer) from near extinction.',
-      endangeredSpecies: ['Hard-ground Barasingha', 'Royal Bengal Tiger', 'Dhole (Indian Wild Dog)', 'Indian Gaur'],
-      biodiversitySummary: 'Mosaic of tropical moist Sal forests and open maidans supporting high herbivore biomass.',
-      routeTip: 'Nearest airport is Jabalpur (160 km); Khatia and Mukki are the primary entry gates.'
-    }
-  ],
-
-  // Live customer records start empty and populate as real users register
+  sanctuaries: safeReadJson(STORAGE_KEYS.SANCTUARIES, DEFAULT_SANCTUARIES),
   users: loadPersistedProfiles(),
+  bookings: safeReadJson(STORAGE_KEYS.BOOKINGS, DEFAULT_BOOKINGS),
+  visitLogs: loadVisitLogs(),
 
-  bookings: [
-    { id: 'BK-2026-101', userId: 'seed_01', userName: 'Aarav Sharma', sanctuaryId: 'jim-corbett', sanctuaryName: 'Jim Corbett National Park', visitDate: '2026-12-14', visitors: 2, amountINR: 9000, status: 'DONE', mode: 'DEMO_MODE', createdAt: '2026-11-18' },
-    { id: 'BK-2026-102', userId: 'seed_02', userName: 'Araadhya Nair', sanctuaryId: 'periyar', sanctuaryName: 'Periyar Tiger Reserve', visitDate: '2026-12-22', visitors: 3, amountINR: 8400, status: 'PENDING', mode: 'DEMO_MODE', createdAt: '2026-11-20' }
-  ],
-
-  sanctuaryReports: [
-    { id: 'REP-01', reporterName: 'Aarav Sharma', sanctuaryName: 'Jim Corbett National Park', reportType: 'Wildlife Sighting & Trail Check', details: 'Spotted fresh pugmarks near Bijrani waterhole; trail signage intact and clean.', date: '2026-11-19' }
-  ],
+  sanctuaryReports: safeReadJson(STORAGE_KEYS.REPORTS, [
+    { id: 'REP-01', reporterName: 'Aarav Sharma', sanctuaryName: 'Jim Corbett National Park', reportType: 'Wildlife Sighting & Trail Check', details: 'Spotted fresh pugmarks near Bijrani waterhole; trail signage intact and clean.', date: '2026-12-19' }
+  ]),
 
   demoTransactions: [
-    { txId: 'DEMO_TXN_984120', userId: 'seed_01', sanctuaryName: 'Jim Corbett National Park', amountINR: 9000, method: 'UPI_DEMO', status: 'SUCCESS', mode: 'DEMO_MODE', date: '2026-11-18' }
+    { txId: 'DEMO_TXN_984120', userId: 'seed_01', sanctuaryName: 'Jim Corbett National Park', amountINR: 9000, method: 'UPI_DEMO', status: 'SUCCESS', mode: 'DEMO_MODE', date: '2026-12-20' }
   ],
 
-  pledges: [
-    { id: 'PL-01', name: 'Ananya Verma', city: 'Dehradun', pledge: 'Avoid single-use plastics in forest buffer zones and support local eco-guides.', date: '2026-11-15' },
-    { id: 'PL-02', name: 'Rohan Kulkarni', city: 'Pune', pledge: 'Participate in monsoon native tree plantation drives in the Western Ghats.', date: '2026-11-19' }
-  ],
+  pledges: safeReadJson(STORAGE_KEYS.PLEDGES, [
+    { id: 'PL-01', name: 'Ananya Verma', city: 'Dehradun', pledge: 'Avoid single-use plastics in forest buffer zones and support local eco-guides.', date: '2026-12-15' },
+    { id: 'PL-02', name: 'Rohan Kulkarni', city: 'Pune', pledge: 'Participate in monsoon native tree plantation drives in the Western Ghats.', date: '2026-12-19' }
+  ]),
 
-  contactMessages: [
-    { id: 'MSG-01', name: 'Dr. Meera Nair', email: 'meera.ecology@example.org', category: 'Research Feedback', subject: 'Western Ghats NDVI Collaboration', message: 'Interested in sharing field transect observations for Periyar buffer zones.', read: false, date: '2026-11-19' },
-    { id: 'MSG-02', name: 'Vikramaditya Rao', email: 'vikram.travel@example.com', category: 'Platform Feedback', subject: 'Safari Route Estimator', message: 'The route planner between Ramnagar and Corbett gates is very helpful for first-time visitors.', read: false, date: '2026-11-20' }
-  ],
+  contactMessages: safeReadJson(STORAGE_KEYS.MESSAGES, [
+    { id: 'MSG-01', name: 'Dr. Meera Nair', email: 'meera.ecology@example.org', category: 'Research Feedback', subject: 'Western Ghats NDVI Collaboration', message: 'Interested in sharing field transect observations for Periyar buffer zones.', read: false, date: '2026-12-19' },
+    { id: 'MSG-02', name: 'Vikramaditya Rao', email: 'vikram.travel@example.com', category: 'Platform Feedback', subject: 'Safari Route Estimator', message: 'The route planner between Ramnagar and Corbett gates is very helpful for first-time visitors.', read: false, date: '2026-12-20' }
+  ]),
 
   conservationDocuments: [
     { id: 'DOC-01', title: 'India State of Forest Report (ISFR) — Methodology & Canopy Classification Note', category: 'Policy & Forest Cover', year: '2025/2026', summary: 'Overview of Very Dense Forest (>70% canopy), Moderately Dense Forest (40–70%), and Open Forest (10–40%) remote sensing benchmarks.' },
@@ -505,7 +548,7 @@ const AppState = {
   ],
 
   announcements: [
-    { id: 'ANN-01', title: 'Role-Adaptive Navigation & Dedicated Admin Console Live', tag: 'Platform Update', date: 'Dec 2026', body: 'Each consumer persona (Tourist, Conserver, Student) receives tailored menu items and tools, while administrators sign in directly through the portal.' }
+    { id: 'ANN-01', title: 'Role-Adaptive Navigation & Live Activity Tracking Active', tag: 'Platform Update', date: 'Dec 2026', body: 'Every user visit, booking, and PDF report is tracked live inside the Admin Console with real-time cross-tab updates.' }
   ]
 };
 
@@ -520,6 +563,91 @@ function mergeRegisteredUser(profile) {
   savePersistedProfiles(AppState.users);
   savePersistedLastUser(profile);
 }
+
+/**
+ * Records every user visit, click, login, registration, booking, and PDF export
+ * persistently in localStorage so the Admin Console always displays live history.
+ */
+function recordUserVisit(action, details = '') {
+  const actorRole = AppState.adminAuthenticated
+    ? 'Admin'
+    : AppState.currentUser
+      ? (AppState.currentUser.persona.charAt(0).toUpperCase() + AppState.currentUser.persona.slice(1))
+      : AppState.isGuestSession
+        ? 'Guest'
+        : 'Visitor';
+
+  const actorName = AppState.adminAuthenticated
+    ? 'Administrator'
+    : AppState.currentUser
+      ? AppState.currentUser.name
+      : AppState.isGuestSession
+        ? 'Guest User'
+        : 'New Visitor';
+
+  const actorEmail = AppState.adminAuthenticated
+    ? ADMIN_CREDENTIALS.email
+    : AppState.currentUser
+      ? AppState.currentUser.email
+      : '-';
+
+  const entry = {
+    id: 'LOG-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+    actorName,
+    role: actorRole,
+    email: actorEmail,
+    action,
+    details,
+    timestamp: new Date().toLocaleString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    })
+  };
+
+  AppState.visitLogs.unshift(entry);
+  saveVisitLogs(AppState.visitLogs);
+
+  if (AppState.currentRoute === 'admin' && AppState.adminAuthenticated) {
+    renderVisitLogTableBodyOnly();
+  }
+}
+
+// Listen for real-time updates from other browser tabs
+window.addEventListener('storage', (e) => {
+  if (e.key === STORAGE_KEYS.VISIT_LOGS) {
+    AppState.visitLogs = loadVisitLogs();
+    if (AppState.currentRoute === 'admin' && AppState.adminAuthenticated) {
+      renderVisitLogTableBodyOnly();
+      const kpiEl = document.getElementById('admin-kpi-visits');
+      if (kpiEl) kpiEl.textContent = AppState.visitLogs.length;
+    }
+  } else if (e.key === STORAGE_KEYS.PROFILES) {
+    AppState.users = loadPersistedProfiles();
+    if (AppState.currentRoute === 'admin' && AppState.adminAuthenticated) renderCurrentRoute();
+  } else if (e.key === STORAGE_KEYS.BOOKINGS) {
+    AppState.bookings = safeReadJson(STORAGE_KEYS.BOOKINGS, DEFAULT_BOOKINGS);
+    if (['admin', 'dashboard', 'ecotourism'].includes(AppState.currentRoute)) renderCurrentRoute();
+  } else if (e.key === STORAGE_KEYS.SANCTUARIES) {
+    AppState.sanctuaries = safeReadJson(STORAGE_KEYS.SANCTUARIES, DEFAULT_SANCTUARIES);
+    renderCurrentRoute();
+  } else if (e.key === STORAGE_KEYS.ROLE_CONFIG) {
+    AppState.roleAccessConfig = loadRoleAccessConfig();
+    if (['dashboard', 'admin'].includes(AppState.currentRoute)) renderCurrentRoute();
+  } else if (e.key === STORAGE_KEYS.REPORTS) {
+    AppState.sanctuaryReports = safeReadJson(STORAGE_KEYS.REPORTS, []);
+    if (AppState.currentRoute === 'admin') renderCurrentRoute();
+  } else if (e.key === STORAGE_KEYS.MESSAGES) {
+    AppState.contactMessages = safeReadJson(STORAGE_KEYS.MESSAGES, []);
+    if (AppState.currentRoute === 'admin') renderCurrentRoute();
+  } else if (e.key === STORAGE_KEYS.PLEDGES) {
+    AppState.pledges = safeReadJson(STORAGE_KEYS.PLEDGES, []);
+    if (AppState.currentRoute === 'home') renderCurrentRoute();
+  }
+});
 
 // ============================================================================
 // 3. ROLE-ADAPTIVE NAVIGATION CONFIGURATION
@@ -577,7 +705,7 @@ function initScrollAnimations() {
 }
 
 // ============================================================================
-// 5. ROUTING & SHELL VISIBILITY (Full-Page Entry Gate vs Platform vs Admin)
+// 5. ROUTING & SHELL VISIBILITY
 // ============================================================================
 function navigate(route, anchorId = null) {
   const isEntryGate = route === 'auth';
@@ -593,6 +721,7 @@ function navigate(route, anchorId = null) {
 
   AppState.currentRoute = route;
   window.location.hash = route;
+  recordUserVisit('Page Navigation', anchorId ? `${route}#${anchorId}` : route);
   updateChromeVisibility();
   updateActiveNav();
   renderCurrentRoute();
@@ -656,7 +785,7 @@ function showToast(msg) {
 }
 
 // ============================================================================
-// 6. FULL-PAGE SPLIT LOGIN / SIGN UP VIEW (Includes Visit as a Guest)
+// 6. FULL-PAGE SPLIT LOGIN / SIGN UP VIEW
 // ============================================================================
 function renderAuthHeader() {
   const desktopArea = document.getElementById('nav-auth-area');
@@ -695,9 +824,8 @@ function renderFullPageAuthView() {
 
   return `
     <section class="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-white">
-      <!-- LEFT PANEL: Green Byte Labs Brand + Forest Showcase (No "Scholar" text) -->
+      <!-- LEFT PANEL: Green Byte Labs Brand + Forest Showcase -->
       <div class="lg:col-span-6 bg-[#0B253A] text-white p-8 sm:p-12 flex flex-col justify-between relative overflow-hidden">
-        <!-- Top Brand Lockup: Green Byte Labs Logo -->
         <div class="flex items-center justify-between gap-4 z-10">
           <div class="flex items-center gap-3">
             <div class="w-11 h-11 rounded-xl bg-forest-emerald flex items-center justify-center shadow-md border border-emerald-300/30 shrink-0">
@@ -712,11 +840,11 @@ function renderFullPageAuthView() {
           </div>
         </div>
 
-        <!-- Center Visual Card -->
         <div class="my-8 z-10 flex flex-col items-center">
           <div class="w-full max-w-md rounded-2xl overflow-hidden shadow-2xl border border-white/15 bg-slate-900">
             <img
               src="https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1000&q=80"
+              onerror="this.src='https://placehold.co/800x450/123D2A/DDF3E5?text=VanaDarpan+Forests'"
               alt="Indian forest canopy conservation"
               class="w-full h-56 sm:h-64 object-cover"
             />
@@ -727,7 +855,6 @@ function renderFullPageAuthView() {
           </div>
         </div>
 
-        <!-- Bottom Welcome Heading -->
         <div class="z-10">
           <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">Welcome Back</h1>
           <p class="text-xs sm:text-sm text-slate-300 mt-1.5 max-w-md">
@@ -745,7 +872,7 @@ function renderFullPageAuthView() {
             </h2>
             <p class="text-xs sm:text-sm text-slate-500 mt-1">
               ${mode === 'login'
-                ? 'Enter your credentials to access the VanaDarpan platform.'
+                ? 'Enter your credentials to access VanaDarpan.'
                 : mode === 'signup'
                   ? 'Choose your role (Tourist, Conserver, or Student) and save your profile details.'
                   : 'Enter your registered email to receive password reset instructions.'}
@@ -878,6 +1005,7 @@ function visitAsGuest() {
   AppState.isGuestSession = true;
   AppState.currentUser = null;
   AppState.authError = '';
+  recordUserVisit('Guest Visit', 'Entered VanaDarpan in Guest Mode');
   navigate('home');
   showToast('Browsing VanaDarpan as a Guest.');
 }
@@ -888,6 +1016,7 @@ function continueWithSavedProfile() {
   AppState.isGuestSession = false;
   AppState.currentUser = saved;
   mergeRegisteredUser(saved);
+  recordUserVisit('Returning Login', `Continued with saved profile (${saved.persona})`);
   navigate('dashboard');
   showToast(`Welcome back, ${saved.name}!`);
 }
@@ -930,11 +1059,13 @@ function handleFullPageAuthSubmit(e) {
       AppState.authError = '';
       AppState.isGuestSession = false;
       AppState.adminAuthenticated = true;
+      recordUserVisit('Admin Login', 'Signed in to standalone Admin Console');
       navigate('admin');
       showToast('Administrator session verified.');
       return;
     } else {
       ADMIN_CREDENTIALS.failedAttempts++;
+      recordUserVisit('Failed Login', `Failed admin login attempt for ${emailOrUser}`);
       if (ADMIN_CREDENTIALS.failedAttempts >= 5) {
         ADMIN_CREDENTIALS.lockedUntil = Date.now() + 60000;
         AppState.authError = 'Too many failed sign-in attempts. Locked for 60 seconds.';
@@ -974,6 +1105,7 @@ function handleFullPageAuthSubmit(e) {
   mergeRegisteredUser(profile);
   AppState.isGuestSession = false;
   AppState.currentUser = profile;
+  recordUserVisit(AppState.authMode === 'signup' ? 'New Registration' : 'User Login', `${profile.name} (${profile.persona}) • ${profile.city}`);
   navigate('dashboard');
   showToast(`Profile saved for ${profile.name} (${profile.persona.toUpperCase()})!`);
 }
@@ -981,6 +1113,7 @@ function handleFullPageAuthSubmit(e) {
 function handleForgotPassword(e) {
   e.preventDefault();
   const email = document.getElementById('auth-email').value.trim();
+  recordUserVisit('Password Reset', `Requested password reset for ${email}`);
   setAuthMode('login');
   showToast(`Password reset instructions prepared for ${email}.`);
 }
@@ -994,6 +1127,7 @@ function switchOrPromptPersona(persona) {
 }
 
 function logoutUser() {
+  recordUserVisit('Sign Out', 'Ended active session');
   AppState.currentUser = null;
   AppState.isGuestSession = false;
   AppState.adminAuthenticated = false;
@@ -1003,6 +1137,7 @@ function logoutUser() {
 }
 
 function exitAdminWindow() {
+  recordUserVisit('Exit Admin', 'Left Admin Console');
   AppState.adminAuthenticated = false;
   ADMIN_CREDENTIALS.errorMessage = '';
   if (AppState.currentUser || AppState.isGuestSession) {
@@ -1015,6 +1150,7 @@ function exitAdminWindow() {
 }
 
 function closeModal() {
+  document.body.classList.remove('printing-report');
   document.getElementById('modal-backdrop').classList.add('hidden');
 }
 
@@ -1115,7 +1251,7 @@ function renderHomePage() {
             <h3 class="text-xl font-extrabold text-forest-deep mt-1">Safaris, Routes & Field Reports</h3>
             <p class="text-xs text-gray-600 mt-2 leading-relaxed">Report sightings/issues to a wildlife sanctuary, book safaris, explore satellite view, use smart sanctuary finder, plan routes, and compare sanctuaries.</p>
           </div>
-          <button type="button" onclick="switchUserPersona('tourist')" class="mt-5 w-full py-2.5 rounded-xl bg-forest-offwhite hover:bg-forest-light text-forest-deep font-bold text-xs border border-forest-softgrey transition">Open Tourist View &rarr;</button>
+          <button type="button" onclick="switchOrPromptPersona('tourist')" class="mt-5 w-full py-2.5 rounded-xl bg-forest-offwhite hover:bg-forest-light text-forest-deep font-bold text-xs border border-forest-softgrey transition">Open Tourist View &rarr;</button>
         </div>
 
         <div class="bg-white p-6 rounded-2xl border border-forest-softgrey shadow-xs flex flex-col justify-between">
@@ -1124,7 +1260,7 @@ function renderHomePage() {
             <h3 class="text-xl font-extrabold text-forest-deep mt-1">Docs, Species & Research Portals</h3>
             <p class="text-xs text-gray-600 mt-2 leading-relaxed">Read forest health documents & sample reports, inspect endangered species knowledge, review conservation impact, and access FSI/WII/IUCN research links.</p>
           </div>
-          <button type="button" onclick="switchUserPersona('conserver')" class="mt-5 w-full py-2.5 rounded-xl bg-forest-offwhite hover:bg-forest-light text-forest-deep font-bold text-xs border border-forest-softgrey transition">Open Conserver View &rarr;</button>
+          <button type="button" onclick="switchOrPromptPersona('conserver')" class="mt-5 w-full py-2.5 rounded-xl bg-forest-offwhite hover:bg-forest-light text-forest-deep font-bold text-xs border border-forest-softgrey transition">Open Conserver View &rarr;</button>
         </div>
 
         <div class="bg-white p-6 rounded-2xl border border-forest-softgrey shadow-xs flex flex-col justify-between">
@@ -1133,7 +1269,7 @@ function renderHomePage() {
             <h3 class="text-xl font-extrabold text-forest-deep mt-1">Biodiversity Quizzes & Modules</h3>
             <p class="text-xs text-gray-600 mt-2 leading-relaxed">Take interactive quizzes on Indian wildlife and biodiversity, study forest biomes, and learn how satellite NDVI monitors ecosystem health.</p>
           </div>
-          <button type="button" onclick="switchUserPersona('student')" class="mt-5 w-full py-2.5 rounded-xl bg-forest-offwhite hover:bg-forest-light text-forest-deep font-bold text-xs border border-forest-softgrey transition">Open Student View &rarr;</button>
+          <button type="button" onclick="switchOrPromptPersona('student')" class="mt-5 w-full py-2.5 rounded-xl bg-forest-offwhite hover:bg-forest-light text-forest-deep font-bold text-xs border border-forest-softgrey transition">Open Student View &rarr;</button>
         </div>
       </div>
     </section>
@@ -1313,6 +1449,7 @@ function switchUserPersona(role) {
   if (!AppState.currentUser) return;
   AppState.currentUser.persona = role;
   mergeRegisteredUser(AppState.currentUser);
+  recordUserVisit('Role Switch', `Switched persona to ${role}`);
   updateActiveNav();
   renderCurrentRoute();
   showToast(`Switched workspace view to ${role.toUpperCase()}.`);
@@ -1320,7 +1457,7 @@ function switchUserPersona(role) {
 
 function renderTouristHub(u) {
   const cfg = AppState.roleAccessConfig.tourist;
-  const myBookings = AppState.bookings.filter(b => b.userName === u.name || b.userId === u.uid);
+  const myBookings = AppState.bookings.filter(b => b.userName === u.name || b.userId === u.uid || (b.userEmail && b.userEmail === u.email));
   return `
     <div class="space-y-8">
       <div class="p-4 rounded-2xl bg-forest-light/60 border border-forest-emerald/30 text-xs text-forest-deep font-semibold">
@@ -1424,9 +1561,15 @@ function renderTouristHub(u) {
         ${myBookings.length === 0 ? `<p class="text-xs text-gray-500">No bookings yet. Click "Book Sanctuary" above to reserve a demo slot.</p>` : `
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
             ${myBookings.map(b => `
-              <div class="p-3.5 rounded-xl bg-forest-offwhite border border-forest-softgrey flex justify-between items-center">
-                <div><strong class="text-forest-deep block">${b.sanctuaryName}</strong><span>${b.visitDate} • ${b.visitors} guests • ₹${b.amountINR}</span></div>
-                <span class="px-2.5 py-1 rounded-full font-bold ${b.status === 'DONE' ? 'bg-forest-light text-forest-deep' : 'bg-amber-100 text-amber-900'}">${b.status}</span>
+              <div class="p-3.5 rounded-xl bg-forest-offwhite border border-forest-softgrey flex flex-wrap justify-between items-center gap-2">
+                <div>
+                  <strong class="text-forest-deep block">${b.sanctuaryName}</strong>
+                  <span>${b.id} • ${b.visitDate} • ${b.visitors} guests • ₹${Number(b.amountINR || 0).toLocaleString('en-IN')}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-1 rounded-full font-bold ${b.status === 'DONE' ? 'bg-forest-light text-forest-deep' : 'bg-amber-100 text-amber-900'}">${b.status}</span>
+                  <button type="button" onclick="openBookingPdfReport('${b.id}')" class="px-2.5 py-1 rounded-lg bg-forest-deep hover:bg-forest-emerald text-white font-bold transition">PDF Report</button>
+                </div>
               </div>
             `).join('')}
           </div>
@@ -1448,6 +1591,7 @@ function calculateSanctuaryRoute(e) {
     coords: `${Number(s.lat).toFixed(4)}° N, ${Number(s.lng).toFixed(4)}° E`,
     tip: s.routeTip
   };
+  recordUserVisit('Route Planned', `${origin} -> ${s.name}`);
   renderCurrentRoute();
 }
 
@@ -1462,6 +1606,8 @@ function submitSanctuaryReport(e) {
     date: new Date().toISOString().split('T')[0]
   };
   AppState.sanctuaryReports.unshift(rep);
+  safeWriteJson(STORAGE_KEYS.REPORTS, AppState.sanctuaryReports);
+  recordUserVisit('Sanctuary Report Submitted', `${rep.sanctuaryName} (${rep.reportType})`);
   e.target.reset();
   showToast('Sanctuary report saved & forwarded to Admin Console!');
 }
@@ -1559,6 +1705,7 @@ function renderConserverHub(u) {
 function openDocumentPreview(docId) {
   const doc = AppState.conservationDocuments.find(d => d.id === docId);
   if (!doc) return;
+  recordUserVisit('Document Opened', doc.title);
   const modal = document.getElementById('modal-content');
   document.getElementById('modal-backdrop').classList.remove('hidden');
   modal.innerHTML = `
@@ -1631,7 +1778,7 @@ function renderSanctuaryCard(s) {
     <div class="reveal-on-scroll bg-white rounded-2xl border border-forest-softgrey overflow-hidden shadow-xs hover:shadow-md transition flex flex-col justify-between">
       <div>
         <div class="relative h-48 overflow-hidden bg-forest-deep">
-          <img src="${s.image}" alt="${s.name}" class="w-full h-full object-cover hover:scale-105 transition duration-500" />
+          <img src="${s.image}" onerror="this.src='https://placehold.co/600x400/123D2A/DDF3E5?text=${encodeURIComponent(s.name)}'" alt="${s.name}" class="w-full h-full object-cover hover:scale-105 transition duration-500" />
           <span class="absolute top-3 left-3 bg-forest-deep/90 text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg">${s.state}</span>
           <span class="absolute top-3 right-3 bg-white/95 text-forest-deep text-xs font-extrabold px-2.5 py-1 rounded-lg shadow-xs">
             Score: ${s.healthScore}/100
@@ -1743,6 +1890,7 @@ function toggleCompareSanctuary(id) {
     if (AppState.compareIds.length >= 3) { showToast('You can compare up to 3 sanctuaries at a time.'); return; }
     AppState.compareIds.push(id);
   }
+  recordUserVisit('Compare Toggle', `Sanctuary ID: ${id}`);
   renderCurrentRoute();
 }
 
@@ -1756,9 +1904,11 @@ function toggleFavouriteSanctuary(id) {
   const idx = list.indexOf(id);
   if (idx >= 0) {
     list.splice(idx, 1);
+    recordUserVisit('Favourite Removed', id);
     showToast('Removed from saved sanctuaries.');
   } else {
     list.push(id);
+    recordUserVisit('Favourite Saved', id);
     showToast('Saved & synced to your profile!');
   }
   AppState.currentUser.savedSanctuaries = list;
@@ -1769,13 +1919,14 @@ function toggleFavouriteSanctuary(id) {
 function openSanctuaryDetail(id) {
   const s = AppState.sanctuaries.find(item => item.id === id);
   if (!s) return;
+  recordUserVisit('Sanctuary Viewed', s.name);
   const modal = document.getElementById('modal-content');
   document.getElementById('modal-backdrop').classList.remove('hidden');
 
   modal.innerHTML = `
     <div>
       <div class="relative h-56 bg-forest-deep">
-        <img src="${s.image}" alt="${s.name}" class="w-full h-full object-cover" />
+        <img src="${s.image}" onerror="this.src='https://placehold.co/800x400/123D2A/DDF3E5?text=${encodeURIComponent(s.name)}'" alt="${s.name}" class="w-full h-full object-cover" />
         <button type="button" onclick="closeModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/60 text-white font-bold text-lg flex items-center justify-center hover:bg-black">&times;</button>
         <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent p-6 text-white">
           <span class="text-xs font-bold uppercase text-emerald-300">${s.state} • ${s.district}</span>
@@ -2005,6 +2156,7 @@ function flyToSanctuaryOnMap(id) {
 }
 
 function selectSanctuaryOnSatMap(s) {
+  recordUserVisit('Satellite Inspect', s.name);
   const box = document.getElementById('sat-selected-info');
   if (!box) return;
   box.innerHTML = `
@@ -2019,13 +2171,13 @@ function selectSanctuaryOnSatMap(s) {
 }
 
 // ============================================================================
-// 12. ECO-TOURISM & DEMO PAYMENT
+// 12. ECO-TOURISM, DEMO PAYMENT & PDF BOOKING REPORT
 // ============================================================================
 function renderEcoTourismPage() {
   return `
     <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       <div class="bg-amber-50 border border-amber-300 rounded-2xl p-4 text-xs text-amber-950 reveal-on-scroll">
-        <strong>DEMO BOOKING & PAYMENT INTERFACE:</strong> Showcases eco-tourism booking workflows. Simulated bookings enter the <strong>PENDING</strong> or <strong>DONE</strong> queue inside the Admin Command Centre.
+        <strong>DEMO BOOKING & PAYMENT INTERFACE:</strong> Showcases eco-tourism booking workflows. Simulated bookings enter the <strong>PENDING</strong> or <strong>DONE</strong> queue inside the Admin Command Centre and automatically generate a downloadable <strong>DEMO PDF report</strong>.
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 reveal-on-scroll">
@@ -2044,7 +2196,7 @@ function renderEcoTourismPage() {
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label class="block text-xs font-bold text-gray-700 mb-1">Preferred Visit Date</label>
-                <input id="book-date" type="date" required min="2026-12-07" value="2026-12-18" class="w-full rounded-xl border border-gray-300 p-3 text-sm" />
+                <input id="book-date" type="date" required min="2026-12-26" value="2027-01-12" class="w-full rounded-xl border border-gray-300 p-3 text-sm" />
               </div>
               <div>
                 <label class="block text-xs font-bold text-gray-700 mb-1">Number of Visitors (Max 6)</label>
@@ -2083,12 +2235,15 @@ function renderEcoTourismPage() {
             <h3 class="font-bold text-forest-deep text-sm mb-3">Recent Bookings Feed (${AppState.bookings.length})</h3>
             <div class="space-y-2 text-xs">
               ${AppState.bookings.length === 0 ? `<p class="text-gray-500">No bookings recorded yet.</p>` : AppState.bookings.map(b => `
-                <div class="p-3 rounded-xl bg-forest-offwhite border border-forest-softgrey flex justify-between items-center">
+                <div class="p-3 rounded-xl bg-forest-offwhite border border-forest-softgrey flex flex-wrap justify-between items-center gap-2">
                   <div>
                     <strong class="text-forest-deep block">${b.sanctuaryName}</strong>
-                    <span class="text-gray-500">${b.userName} • ${b.visitDate} (${b.visitors} guests)</span>
+                    <span class="text-gray-500">${b.id} • ${b.userName} • ${b.visitDate} (${b.visitors} guests)</span>
                   </div>
-                  <span class="px-2 py-1 rounded-md font-bold text-[10px] ${b.status === 'DONE' ? 'bg-forest-light text-forest-deep' : 'bg-amber-100 text-amber-900'}">${b.status}</span>
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-2 py-1 rounded-md font-bold text-[10px] ${b.status === 'DONE' ? 'bg-forest-light text-forest-deep' : 'bg-amber-100 text-amber-900'}">${b.status}</span>
+                    <button type="button" onclick="openBookingPdfReport('${b.id}')" class="px-2 py-1 rounded-md bg-forest-deep text-white font-bold text-[10px] hover:bg-forest-emerald">PDF</button>
+                  </div>
                 </div>
               `).join('')}
             </div>
@@ -2105,10 +2260,20 @@ function launchDemoPaymentModal(e) {
   const s = AppState.sanctuaries.find(x => x.id === sanctuaryId);
   const visitDate = document.getElementById('book-date').value;
   const visitors = parseInt(document.getElementById('book-visitors').value, 10) || 1;
-  const visitorName = document.getElementById('book-name').value;
+  const visitorName = document.getElementById('book-name').value.trim();
+  const visitorEmail = document.getElementById('book-email').value.trim();
   const totalAmountINR = s.safariFeeINR * visitors;
 
-  window.__pendingDemoBooking = { sanctuaryId: s.id, sanctuaryName: s.name, visitDate, visitors, visitorName, totalAmountINR };
+  window.__pendingDemoBooking = {
+    sanctuaryId: s.id,
+    sanctuaryName: s.name,
+    state: s.state,
+    visitDate,
+    visitors,
+    visitorName,
+    visitorEmail,
+    totalAmountINR
+  };
 
   const modal = document.getElementById('modal-content');
   document.getElementById('modal-backdrop').classList.remove('hidden');
@@ -2151,7 +2316,7 @@ function launchDemoPaymentModal(e) {
         </div>
 
         <button type="button" onclick="processSimulatedPayment()" class="w-full py-3 rounded-xl bg-forest-emerald hover:bg-forest-deep text-white font-bold text-sm transition">
-          Complete Demo Booking
+          Complete Demo Booking & Generate PDF Report
         </button>
       </div>
     </div>
@@ -2181,11 +2346,15 @@ function processSimulatedPayment() {
     id: bookingId,
     userId: AppState.currentUser ? AppState.currentUser.uid : 'guest_demo',
     userName: b.visitorName,
+    userEmail: b.visitorEmail,
     sanctuaryId: b.sanctuaryId,
     sanctuaryName: b.sanctuaryName,
+    state: b.state || '',
     visitDate: b.visitDate,
     visitors: b.visitors,
     amountINR: b.totalAmountINR,
+    method,
+    txId,
     status: statusOutcome,
     mode: 'DEMO_MODE',
     createdAt: new Date().toISOString().split('T')[0]
@@ -2193,18 +2362,93 @@ function processSimulatedPayment() {
 
   AppState.demoTransactions.unshift(txObj);
   AppState.bookings.unshift(bookingObj);
+  safeWriteJson(STORAGE_KEYS.BOOKINGS, AppState.bookings);
+  recordUserVisit('Demo Safari Booked', `${bookingId} • ${b.sanctuaryName} (${statusOutcome})`);
+
+  openBookingPdfReport(bookingId, true);
+}
+
+function openBookingPdfReport(bookingId, isFreshConfirmation = false) {
+  const b = AppState.bookings.find(item => item.id === bookingId);
+  if (!b) return;
+  const sanctuary = AppState.sanctuaries.find(s => s.id === b.sanctuaryId);
 
   const modal = document.getElementById('modal-content');
+  document.getElementById('modal-backdrop').classList.remove('hidden');
+
   modal.innerHTML = `
-    <div class="p-8 text-center space-y-4">
-      <div class="inline-block px-3.5 py-1 rounded-full text-xs font-extrabold ${statusOutcome === 'DONE' ? 'bg-forest-light text-forest-deep' : 'bg-amber-100 text-amber-900'}">
-        DEMO BOOKING ${statusOutcome}
+    <div class="p-6 sm:p-8 space-y-5 bg-white text-forest-darktext">
+      <!-- DEMO Banner -->
+      <div class="rounded-xl bg-amber-100 border-2 border-amber-400 px-4 py-3 text-center">
+        <p class="text-xs font-extrabold uppercase tracking-widest text-amber-950">
+          DEMO BOOKING REPORT — FOR DEMONSTRATION ONLY (NOT AN OFFICIAL SAFARI PERMIT)
+        </p>
       </div>
-      <h3 class="text-xl font-extrabold text-forest-deep">${b.sanctuaryName}</h3>
-      <p class="text-xs text-gray-600">Simulated Reference: <strong class="font-mono">${txId}</strong> • Tracked in Admin Bookings Queue</p>
-      <button type="button" onclick="closeModal(); renderCurrentRoute();" class="px-6 py-2.5 rounded-xl bg-forest-deep text-white text-xs font-bold">Done</button>
+
+      <div class="flex flex-wrap justify-between items-start gap-4 border-b border-gray-200 pb-4">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-forest-emerald">Green Byte Labs • VanaDarpan</span>
+          <h2 class="text-2xl font-extrabold text-forest-deep mt-0.5">Safari Booking Confirmation Report</h2>
+          ${isFreshConfirmation ? `<p class="text-xs text-forest-emerald font-semibold mt-0.5">Booking saved & recorded in your account history.</p>` : ''}
+        </div>
+        <div class="text-right text-xs">
+          <p class="font-mono font-extrabold text-forest-deep text-sm">${b.id}</p>
+          <p class="text-gray-500">Issued: ${b.createdAt || new Date().toISOString().split('T')[0]}</p>
+          <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full font-bold ${b.status === 'DONE' ? 'bg-forest-light text-forest-deep' : 'bg-amber-100 text-amber-900'}">${b.status}</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs bg-forest-offwhite p-4 rounded-2xl border border-forest-softgrey">
+        <div>
+          <p class="text-gray-500 uppercase font-bold text-[10px]">Visitor Details</p>
+          <p class="font-bold text-sm text-forest-deep mt-1">${b.userName}</p>
+          <p class="text-gray-600">${b.userEmail || 'Not provided'}</p>
+        </div>
+        <div>
+          <p class="text-gray-500 uppercase font-bold text-[10px]">Wildlife Sanctuary</p>
+          <p class="font-bold text-sm text-forest-deep mt-1">${b.sanctuaryName}</p>
+          <p class="text-gray-600">${b.state || sanctuary?.state || 'India'}</p>
+        </div>
+        <div>
+          <p class="text-gray-500 uppercase font-bold text-[10px]">Scheduled Visit Date</p>
+          <p class="font-bold text-forest-deep mt-1">${b.visitDate}</p>
+        </div>
+        <div>
+          <p class="text-gray-500 uppercase font-bold text-[10px]">Visitors & Simulated Amount</p>
+          <p class="font-bold text-forest-deep mt-1">${b.visitors} guest(s) • ₹${Number(b.amountINR || 0).toLocaleString('en-IN')} (DEMO)</p>
+        </div>
+        <div>
+          <p class="text-gray-500 uppercase font-bold text-[10px]">Simulated Payment Method</p>
+          <p class="font-mono font-semibold mt-1">${b.method || 'UPI_DEMO'}</p>
+        </div>
+        <div>
+          <p class="text-gray-500 uppercase font-bold text-[10px]">Demo Transaction Ref</p>
+          <p class="font-mono font-semibold mt-1">${b.txId || 'DEMO_MODE'}</p>
+        </div>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-gray-50 border border-gray-200 text-[11px] text-gray-600 space-y-1">
+        <p><strong>Important Notice:</strong> This PDF document is generated in <strong>DEMO MODE</strong> for showcase purposes only. No real payment was processed, and this receipt does not grant entry into any Indian National Park or Wildlife Sanctuary.</p>
+        <p><strong>Guidelines:</strong> Carry valid government ID, follow zero-plastic rules, and book official permits via the respective State Forest Department portal.</p>
+      </div>
+
+      <div class="no-print flex flex-wrap justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal(); renderCurrentRoute();" class="px-4 py-2.5 rounded-xl border border-gray-300 text-xs font-semibold">Close</button>
+        <button type="button" onclick="downloadBookingPdf('${b.id}')" class="px-5 py-2.5 rounded-xl bg-forest-deep hover:bg-forest-emerald text-white text-xs font-bold transition">
+          Download / Save as PDF
+        </button>
+      </div>
     </div>
   `;
+}
+
+function downloadBookingPdf(bookingId) {
+  recordUserVisit('PDF Downloaded', `Exported Demo Booking PDF Report (${bookingId || ''})`);
+  document.body.classList.add('printing-report');
+  window.print();
+  setTimeout(() => {
+    document.body.classList.remove('printing-report');
+  }, 600);
 }
 
 // ============================================================================
@@ -2289,6 +2533,7 @@ function gradeLearningQuiz(e) {
   if (fd.get('q4') === 'a') score++;
   if (fd.get('q5') === 'b') score++;
   AppState.quizProgress = { completed: true, score };
+  recordUserVisit('Quiz Completed', `Scored ${score}/5`);
   showToast(`You scored ${score}/5 on the Biodiversity Quiz!`);
   renderCurrentRoute();
 }
@@ -2344,6 +2589,8 @@ function submitContactForm(e) {
     date: new Date().toISOString().split('T')[0]
   };
   AppState.contactMessages.unshift(msgObj);
+  safeWriteJson(STORAGE_KEYS.MESSAGES, AppState.contactMessages);
+  recordUserVisit('Feedback Sent', msgObj.subject);
   e.target.reset();
   showToast('Feedback saved & recorded in Admin Dashboard!');
 }
@@ -2358,14 +2605,47 @@ function submitConservationPledge(e) {
     date: new Date().toISOString().split('T')[0]
   };
   AppState.pledges.unshift(pledgeObj);
+  safeWriteJson(STORAGE_KEYS.PLEDGES, AppState.pledges);
+  recordUserVisit('Pledge Recorded', `${pledgeObj.name} (${pledgeObj.city})`);
   e.target.reset();
   showToast('Conservation pledge recorded!');
   renderCurrentRoute();
 }
 
 // ============================================================================
-// 15. STANDALONE ADMIN CONSOLE (Role Sub-Sections + Live Customer Records)
+// 15. STANDALONE ADMIN CONSOLE (Live Visit Updates + Role Sub-Windows)
 // ============================================================================
+function getFilteredVisitLogs() {
+  const roleFilter = AppState.visitLogFilterRole || 'ALL';
+  const q = (AppState.visitLogSearch || '').toLowerCase();
+  return AppState.visitLogs.filter(v => {
+    const matchRole = roleFilter === 'ALL' || (v.role || '').toLowerCase() === roleFilter.toLowerCase();
+    const matchQ = !q ||
+      (v.actorName || '').toLowerCase().includes(q) ||
+      (v.email || '').toLowerCase().includes(q) ||
+      (v.action || '').toLowerCase().includes(q) ||
+      (v.details || '').toLowerCase().includes(q);
+    return matchRole && matchQ;
+  });
+}
+
+function renderVisitLogTableBodyOnly() {
+  const tbody = document.getElementById('admin-visit-log-tbody');
+  if (!tbody) return;
+  const rows = getFilteredVisitLogs();
+  tbody.innerHTML = rows.length === 0
+    ? `<tr><td colspan="5" class="py-5 text-center text-gray-400">No matching visit activity recorded yet.</td></tr>`
+    : rows.map(v => `
+      <tr class="hover:bg-forest-offwhite/60">
+        <td class="py-2.5 px-4 font-bold text-forest-deep">${v.actorName} <span class="block font-normal text-gray-500 text-[11px]">${v.email || '-'}</span></td>
+        <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full bg-forest-light text-forest-deep font-bold text-[10px] uppercase">${v.role || 'Visitor'}</span></td>
+        <td class="py-2.5 px-4 font-semibold">${v.action}</td>
+        <td class="py-2.5 px-4 text-gray-600">${v.details || '-'}</td>
+        <td class="py-2.5 px-4 text-gray-500 whitespace-nowrap">${v.timestamp}</td>
+      </tr>
+    `).join('');
+}
+
 function renderStandaloneAdminWindow() {
   if (!AppState.adminAuthenticated) {
     AppState.currentRoute = 'auth';
@@ -2379,6 +2659,7 @@ function renderStandaloneAdminWindow() {
   const studentRecords = activeCustomers.filter(u => u.persona === 'student');
   const conserverRecords = activeCustomers.filter(u => u.persona === 'conserver');
   const touristRecords = activeCustomers.filter(u => u.persona === 'tourist');
+  const filteredVisits = getFilteredVisitLogs();
 
   return `
     <div class="min-h-screen bg-[#F2F6F3]">
@@ -2403,14 +2684,62 @@ function renderStandaloneAdminWindow() {
         <!-- Admin Overview KPIs -->
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
           <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-2xs"><p class="text-xs text-gray-500">Live Customers</p><p class="text-2xl font-extrabold text-forest-deep">${activeCustomers.length}</p></div>
-          <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-2xs"><p class="text-xs text-gray-500">Wildlife Sanctuaries</p><p class="text-2xl font-extrabold text-forest-emerald">${AppState.sanctuaries.length}</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-2xs"><p class="text-xs text-gray-500">Visit Events</p><p id="admin-kpi-visits" class="text-2xl font-extrabold text-forest-emerald">${AppState.visitLogs.length}</p></div>
           <div class="bg-amber-50 p-4 rounded-2xl border border-amber-300 shadow-2xs"><p class="text-xs text-amber-900 font-bold">Pending Bookings</p><p class="text-2xl font-extrabold text-amber-950">${pendingBookings.length}</p></div>
           <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-2xs"><p class="text-xs text-gray-500">Done Bookings</p><p class="text-2xl font-extrabold text-forest-deep">${doneBookings.length}</p></div>
-          <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-2xs"><p class="text-xs text-gray-500">Feedback Messages</p><p class="text-2xl font-extrabold text-forest-deep">${AppState.contactMessages.length}</p></div>
-          <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-2xs"><p class="text-xs text-gray-500">Field Reports</p><p class="text-2xl font-extrabold text-forest-emerald">${AppState.sanctuaryReports.length}</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-2xs"><p class="text-xs text-gray-500">Wildlife Sanctuaries</p><p class="text-2xl font-extrabold text-forest-emerald">${AppState.sanctuaries.length}</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-2xs"><p class="text-xs text-gray-500">Field Reports</p><p class="text-2xl font-extrabold text-forest-deep">${AppState.sanctuaryReports.length}</p></div>
         </div>
 
-        <!-- ROLE SUB-SECTIONS: STUDENTS, CONSERVERS & TOURISTS (Separate Windows + Live Records) -->
+        <!-- LIVE USER VISIT & ACTIVITY LOG -->
+        <div class="bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-2xs">
+          <div class="p-5 border-b border-gray-200 flex flex-wrap justify-between items-center gap-3">
+            <div>
+              <h2 class="font-extrabold text-lg text-forest-deep">Live User Visit & Activity Updates</h2>
+              <p class="text-xs text-gray-500">Tracks every guest visit, login, registration, page view, booking, and PDF export across tabs in real time.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <select onchange="AppState.visitLogFilterRole=this.value; renderVisitLogTableBodyOnly();" class="rounded-xl border border-gray-300 px-3 py-1.5 bg-white font-semibold">
+                <option value="ALL" ${AppState.visitLogFilterRole === 'ALL' ? 'selected' : ''}>All Roles</option>
+                <option value="Guest" ${AppState.visitLogFilterRole === 'Guest' ? 'selected' : ''}>Guest</option>
+                <option value="Tourist" ${AppState.visitLogFilterRole === 'Tourist' ? 'selected' : ''}>Tourist</option>
+                <option value="Conserver" ${AppState.visitLogFilterRole === 'Conserver' ? 'selected' : ''}>Conserver</option>
+                <option value="Student" ${AppState.visitLogFilterRole === 'Student' ? 'selected' : ''}>Student</option>
+                <option value="Admin" ${AppState.visitLogFilterRole === 'Admin' ? 'selected' : ''}>Admin</option>
+              </select>
+              <input type="text" value="${AppState.visitLogSearch}" oninput="AppState.visitLogSearch=this.value; renderVisitLogTableBodyOnly();" placeholder="Search action or user..." class="rounded-xl border border-gray-300 px-3 py-1.5 bg-white" />
+              <button type="button" onclick="clearVisitLogs()" class="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-red-50 hover:text-red-700 font-bold transition">
+                Clear Log
+              </button>
+            </div>
+          </div>
+          <div class="overflow-x-auto max-h-80 overflow-y-auto scrollbar-thin">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-gray-50 text-gray-600 uppercase sticky top-0">
+                <tr>
+                  <th class="py-2.5 px-4">Visitor</th>
+                  <th class="py-2.5 px-4">Role</th>
+                  <th class="py-2.5 px-4">Action</th>
+                  <th class="py-2.5 px-4">Details</th>
+                  <th class="py-2.5 px-4">Time</th>
+                </tr>
+              </thead>
+              <tbody id="admin-visit-log-tbody" class="divide-y divide-gray-200">
+                ${filteredVisits.length === 0 ? `<tr><td colspan="5" class="py-5 text-center text-gray-400">No visit activity recorded yet.</td></tr>` : filteredVisits.map(v => `
+                  <tr class="hover:bg-forest-offwhite/60">
+                    <td class="py-2.5 px-4 font-bold text-forest-deep">${v.actorName} <span class="block font-normal text-gray-500 text-[11px]">${v.email || '-'}</span></td>
+                    <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full bg-forest-light text-forest-deep font-bold text-[10px] uppercase">${v.role || 'Visitor'}</span></td>
+                    <td class="py-2.5 px-4 font-semibold">${v.action}</td>
+                    <td class="py-2.5 px-4 text-gray-600">${v.details || '-'}</td>
+                    <td class="py-2.5 px-4 text-gray-500 whitespace-nowrap">${v.timestamp}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ROLE SUB-SECTIONS: STUDENTS, CONSERVERS & TOURISTS -->
         <div class="bg-white p-6 rounded-3xl border border-gray-200 space-y-6 shadow-2xs">
           <div class="flex flex-wrap justify-between items-center gap-3 border-b border-gray-200 pb-4">
             <div>
@@ -2438,7 +2767,7 @@ function renderStandaloneAdminWindow() {
           <div class="p-5 border-b border-gray-200 flex flex-wrap justify-between items-center gap-2">
             <div>
               <h2 class="font-extrabold text-lg text-forest-deep">Safari Bookings (Pending & Done)</h2>
-              <p class="text-xs text-gray-500">Approve pending bookings to update status across the platform.</p>
+              <p class="text-xs text-gray-500">Approve pending bookings or export demo PDF reports.</p>
             </div>
             <div class="flex gap-2 text-xs font-bold">
               <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900">Pending: ${pendingBookings.length}</span>
@@ -2471,10 +2800,11 @@ function renderStandaloneAdminWindow() {
                         ${b.status}
                       </span>
                     </td>
-                    <td class="py-3 px-4">
+                    <td class="py-3 px-4 space-x-2 whitespace-nowrap">
                       ${b.status === 'PENDING'
                         ? `<button type="button" onclick="adminMarkBookingDone('${b.id}')" class="px-3 py-1.5 rounded-lg bg-forest-emerald hover:bg-forest-deep text-white font-bold transition">Mark Done</button>`
                         : `<span class="text-gray-400 font-semibold">Completed</span>`}
+                      <button type="button" onclick="openBookingPdfReport('${b.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-forest-deep text-white font-bold transition">PDF</button>
                     </td>
                   </tr>
                 `).join('')}
@@ -2567,6 +2897,13 @@ function renderStandaloneAdminWindow() {
       </div>
     </div>
   `;
+}
+
+function clearVisitLogs() {
+  AppState.visitLogs = [];
+  saveVisitLogs([]);
+  renderCurrentRoute();
+  showToast('Visit log cleared.');
 }
 
 function setAdminRoleTab(tabName) {
@@ -2701,7 +3038,6 @@ function renderAdminRoleSubWindow() {
     `;
   }
 
-  // Tourists sub-window
   const cfg = AppState.roleAccessConfig.tourist;
   const tourists = activeCustomers.filter(u => u.persona === 'tourist');
   return `
@@ -2770,12 +3106,15 @@ function saveRoleSubWindowChanges(role) {
   }
 
   saveRoleAccessConfig(AppState.roleAccessConfig);
+  recordUserVisit('Role Access Updated', `${role} controls & notice updated`);
   showToast(`Saved ${role.toUpperCase()} access & notice — visible live on the website!`);
 }
 
 function adminMarkBookingDone(bookingId) {
   const b = AppState.bookings.find(item => item.id === bookingId);
   if (b) b.status = 'DONE';
+  safeWriteJson(STORAGE_KEYS.BOOKINGS, AppState.bookings);
+  recordUserVisit('Booking Approved', `${bookingId} marked DONE`);
   renderCurrentRoute();
   showToast(`Booking ${bookingId} marked as DONE!`);
 }
@@ -2787,7 +3126,10 @@ function adminSaveSanctuaryName(id) {
     const newName = input.value.trim();
     s.name = newName;
     AppState.bookings.forEach(b => { if (b.sanctuaryId === id) b.sanctuaryName = newName; });
+    safeWriteJson(STORAGE_KEYS.SANCTUARIES, AppState.sanctuaries);
+    safeWriteJson(STORAGE_KEYS.BOOKINGS, AppState.bookings);
     AppState.editingSanctuaryId = null;
+    recordUserVisit('Sanctuary Renamed', newName);
     renderCurrentRoute();
     showToast(`Renamed to "${newName}" across the platform!`);
   }
@@ -2828,6 +3170,8 @@ function adminAddSanctuary(e) {
   };
 
   AppState.sanctuaries.push(newSanctuary);
+  safeWriteJson(STORAGE_KEYS.SANCTUARIES, AppState.sanctuaries);
+  recordUserVisit('Sanctuary Added', `${name} (${state})`);
   e.target.reset();
   renderCurrentRoute();
   showToast(`"${name}" added & live across the website!`);
@@ -2835,6 +3179,8 @@ function adminAddSanctuary(e) {
 
 function adminDeleteSanctuary(id) {
   AppState.sanctuaries = AppState.sanctuaries.filter(s => s.id !== id);
+  safeWriteJson(STORAGE_KEYS.SANCTUARIES, AppState.sanctuaries);
+  recordUserVisit('Sanctuary Removed', id);
   renderCurrentRoute();
   showToast('Sanctuary removed.');
 }
@@ -2857,6 +3203,7 @@ function handleVanaBotSubmit(e) {
   const q = input.value.trim();
   if (!q) return;
 
+  recordUserVisit('VanaBot Query', q);
   const box = document.getElementById('vanabot-messages');
   box.innerHTML += `<div class="bg-forest-deep text-white p-3 rounded-xl rounded-tr-none ml-8 text-xs">${q}</div>`;
   input.value = '';
@@ -2886,7 +3233,7 @@ function showLegalModal(type) {
         <h3 class="text-lg font-extrabold text-forest-deep">${type === 'privacy' ? 'Privacy Policy' : 'Terms & Conditions'}</h3>
         <button type="button" onclick="closeModal()" class="text-2xl text-gray-400">&times;</button>
       </div>
-      <p class="leading-relaxed">VanaDarpan by Green Byte Labs respects user privacy and stores your profile details and preferences on your browser.</p>
+      <p class="leading-relaxed">VanaDarpan by Green Byte Labs respects user privacy and stores your profile details, activity logs, and preferences locally on your browser.</p>
     </div>
   `;
 }
@@ -2896,6 +3243,7 @@ function showLegalModal(type) {
 // ============================================================================
 window.addEventListener('DOMContentLoaded', () => {
   AppState.currentRoute = 'auth';
+  recordUserVisit('Session Opened', 'Loaded VanaDarpan entry gate');
   updateChromeVisibility();
   renderCurrentRoute();
 });
